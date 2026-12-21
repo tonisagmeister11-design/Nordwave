@@ -8,6 +8,10 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - Die KI antwortet mit einer kurzen, natürlichen Wartezeit (ca. 3–10 Sekunden, einstellbar in `public/js/chat.js`, Funktion `replyDelay`)
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden dauerhaft gespeichert und sind für den Bau der Website abrufbar.
+- **Automatischer Website-Bau:** Direkt nach der Bestellung baut Claude Sonnet 5.5 im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
+- **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Nordwave“, für Suchmaschinen gesperrt und abgeschottet von der Nordwave-Seite (Sandbox)
+- **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
+- Hängt oder scheitert ein Bau, wird er automatisch bis zu zweimal neu gestartet
 - Alle Chats werden dauerhaft gespeichert (auch die ohne Bestellung), samt Dateien, Angebot und Bestellung.
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
@@ -118,6 +122,14 @@ curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID \
   -d '{"status":"preview_ready","previewUrl":"https://..."}'
 ```
 
+Bau einer Bestellung von Hand neu starten (z. B. nach einem Fehler):
+
+```bash
+curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID/build -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Beim Ansehen einer Bestellung zeigt das Feld `build`, wie weit der Bau ist (`queued`, `building`, `done`, `failed`, ggf. mit Fehlermeldung).
+
 Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered`, `cancelled`.
 
 ## KI-Modell und Aufwand
@@ -151,12 +163,10 @@ Die Werte stehen oben in `src/index.ts`.
 
 ## Nächste Ausbaustufe (noch nicht enthalten)
 
-Ziel: Die KI erledigt alles selbst, ohne dass du eingreifen musst. Kein Hosting, der Kunde bekommt die fertigen Dateien.
+Fertig: automatischer Bau der Website, Vorschau mit Wasserzeichen, Änderungsrunden im Chat, Zahlungs-Platzhalter (Stripe Payment Links) in Kunden-Websites.
 
-1. Automatische Erstellung der Website aus dem Briefing und den Inhalten, die der Kunde im Chat schickt (Aufwand low/medium/high wie im Angebot festgelegt)
-2. Vorschau-Link mit Wasserzeichen (nicht herunterladbar)
-3. Änderungswünsche im Chat → KI baut sie ein → neue Vorschau
-4. Freigabe → Zahlung an Nordwave über Stripe Checkout
-5. Nach erfolgreicher Zahlung automatisch: Download-Link (ZIP) mit Anleitung zum Online-Stellen
-6. Zahlungsfunktionen in Kunden-Websites über das eigene Stripe-Konto des Kunden
-7. E-Mail-Benachrichtigungen an den Kunden
+Noch offen:
+
+1. Freigabe → Zahlung an Nordwave über Stripe Checkout (im Moment sagt die KI nach der Freigabe nur, dass der Zahlungslink per E-Mail kommt — es wird aber noch keiner verschickt)
+2. Nach erfolgreicher Zahlung automatisch: Download-Link (ZIP) mit Anleitung zum Online-Stellen
+3. E-Mail-Benachrichtigungen an den Kunden und an dich (neue Bestellung, Vorschau fertig, Bau fehlgeschlagen)

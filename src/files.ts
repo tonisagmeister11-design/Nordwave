@@ -89,7 +89,7 @@ function docxText(bytes: Uint8Array): string {
     .trim();
 }
 
-function textOf(file: StoredFile, bytes: Uint8Array): string {
+export function textOf(file: StoredFile, bytes: Uint8Array): string {
   const text = file.kind === "docx" ? docxText(bytes) : (decodeUtf8(bytes) ?? "");
   return text.length > MAX_TEXT_CHARS ? `${text.slice(0, MAX_TEXT_CHARS)}\n\n[The rest of this file was cut off.]` : text;
 }

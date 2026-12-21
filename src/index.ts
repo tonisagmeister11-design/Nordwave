@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { LANGUAGE_NAMES, createClient, runAssistantTurn } from "./assistant";
+import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext } from "./assistant";
+import { MAX_REVISIONS, ensureBuild, handleBuildQueue, servePreview, startBuild } from "./build";
+import { loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
 import {
   FileError,
   MAX_FILES_PER_SESSION,
@@ -13,7 +15,7 @@ import {
 } from "./files";
 import type { Quote } from "./pricing";
 import { serveStatic } from "./static";
-import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
+import { ORDER_STATUSES, type BuildJob, type Env, type Order, type OrderStatus, type Session } from "./types";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 40;
@@ -41,46 +43,6 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
   } catch {
     return null;
   }
-}
-
-async function loadSession(env: Env, id: string): Promise<Session | null> {
-  return env.NORDWAVE_KV.get<Session>(`session:${id}`, "json");
-}
-
-/** Short overview of a chat, stored with it so the admin list needs no extra reads. */
-export interface SessionSummary {
-  createdAt: number;
-  updatedAt: number;
-  lang: string;
-  messages: number;
-  files: number;
-  orderId?: string;
-  total?: number;
-  preview: string;
-}
-
-/** Chats are kept permanently (no expiry). */
-async function saveSession(env: Env, session: Session): Promise<void> {
-  session.updatedAt = Date.now();
-  const firstMessage = session.transcript.find((entry) => entry.role === "user")?.text ?? "";
-  const metadata: SessionSummary = {
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    lang: session.lang,
-    messages: session.transcript.length,
-    files: session.files?.length ?? 0,
-    ...(session.order ? { orderId: session.order.id } : {}),
-    ...(session.quote ? { total: session.quote.oneTimeTotal } : {}),
-    preview: firstMessage.slice(0, 100),
-  };
-  await env.NORDWAVE_KV.put(`session:${session.id}`, JSON.stringify(session), { metadata });
-}
-
-async function saveOrder(env: Env, order: Order): Promise<void> {
-  order.updatedAt = Date.now();
-  await env.NORDWAVE_KV.put(`order:${order.id}`, JSON.stringify(order), {
-    metadata: { status: order.status, createdAt: order.createdAt, email: order.email },
-  });
 }
 
 /** The build effort is internal and not shown to the customer. */
@@ -199,6 +161,28 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   if (session.userTurns >= MAX_USER_TURNS) return error("conversation_limit", 429);
   if ((session.files?.length ?? 0) + incoming.length > MAX_FILES_PER_SESSION) return error("session_file_limit", 400);
 
+  // The order's status may have changed in the background (build finished).
+  let order = session.order ? await loadOrder(env, session.order.id) : null;
+  if (order) session.order = orderStatus(order);
+  const orderContext: OrderContext | undefined = order
+    ? {
+        status: order.status,
+        building: order.status === "in_progress",
+        previewSummary: order.previewSummary,
+        revisionsLeft: Math.max(0, MAX_REVISIONS - (order.changeLog?.length ?? 0)),
+      }
+    : undefined;
+  const onChangeRequest = async (changes: string): Promise<string> => {
+    order = session.order ? await loadOrder(env, session.order.id) : null;
+    if (!order || order.status !== "preview_ready") return "Changes can only be requested while a preview is shown.";
+    if ((order.changeLog?.length ?? 0) >= MAX_REVISIONS) {
+      return "All included change rounds are used up. Tell the customer politely that further changes are not included in this order.";
+    }
+    await startBuild(env, order, changes);
+    session.order = orderStatus(order);
+    return "The new version is being built. The customer now sees 'in progress' and gets the new preview in this chat, usually within about half an hour.";
+  };
+
   try {
     const client = createClient(env);
     let content: string | Anthropic.Beta.BetaContentBlockParam[] = message;
@@ -208,7 +192,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       content = [...fileBlocks, { type: "text", text: message ? `${note}\n\n${message}` : note }];
     }
 
-    const result = await runAssistantTurn(client, env, session, content);
+    const result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
     if (!result.text && !result.quote) {
       return json({ ...publicSession(session), reply: null, error: "no_reply" });
     }
@@ -264,9 +248,16 @@ async function handleGetSession(url: URL, env: Env): Promise<Response> {
   const session = await loadSession(env, id);
   if (!session) return error("not_found", 404);
   if (session.order) {
-    // Pick up status changes made by the admin.
-    const order = await env.NORDWAVE_KV.get<Order>(`order:${session.order.id}`, "json");
-    if (order) session.order = { id: order.id, status: order.status, previewUrl: order.previewUrl };
+    // Pick up status changes from the build or the admin.
+    const order = await loadOrder(env, session.order.id);
+    if (order) {
+      try {
+        await ensureBuild(env, order);
+      } catch (err) {
+        console.error("Could not start build", order.id, err);
+      }
+      session.order = orderStatus(order);
+    }
   }
   return json(publicSession(session));
 }
@@ -298,8 +289,8 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
     lang: session.lang,
     quote: session.quote,
   };
-  await saveOrder(env, order);
-  session.order = { id: order.id, status: order.status };
+  await startBuild(env, order);
+  session.order = orderStatus(order);
   await saveSession(env, session);
   return json(publicSession(session));
 }
@@ -360,6 +351,15 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
   const file = url.pathname.match(/^\/api\/admin\/files\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i);
   if (file && request.method === "GET") return serveFile(env, file[1], file[2], true);
 
+  // Start the build of an order again (e.g. after a failure).
+  const rebuild = url.pathname.match(/^\/api\/admin\/orders\/([0-9a-f-]{36})\/build$/i);
+  if (rebuild && request.method === "POST") {
+    const order = await loadOrder(env, rebuild[1]);
+    if (!order) return error("not_found", 404);
+    await startBuild(env, order, order.build?.changes);
+    return json({ order });
+  }
+
   const match = url.pathname.match(/^\/api\/admin\/orders\/([0-9a-f-]{36})$/i);
   if (match) {
     const order = await env.NORDWAVE_KV.get<Order>(`order:${match[1]}`, "json");
@@ -394,6 +394,7 @@ export default {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url.origin}/</loc></url>\n</urlset>\n`;
       return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
     }
+    if (url.pathname.startsWith("/preview/")) return servePreview(env, url);
     if (!url.pathname.startsWith("/api/")) return serveStatic(request, url);
 
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
@@ -403,4 +404,8 @@ export default {
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, url, env);
     return error("not_found", 404);
   },
-} satisfies ExportedHandler<Env>;
+
+  async queue(batch: MessageBatch<BuildJob>, env: Env): Promise<void> {
+    await handleBuildQueue(batch, env);
+  },
+} satisfies ExportedHandler<Env, BuildJob>;

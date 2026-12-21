@@ -373,9 +373,12 @@
     render();
   };
 
+  // While the website is being built, check every 20 seconds, otherwise every minute.
   function startPolling() {
-    clearInterval(state.pollTimer);
-    state.pollTimer = setInterval(async () => {
+    clearTimeout(state.pollTimer);
+    const delay = state.order && state.order.status === "in_progress" ? 20000 : 60000;
+    state.pollTimer = setTimeout(async () => {
+      startPolling();
       if (!document.body.classList.contains("chat-open") || !state.sessionId || state.sending) return;
       try {
         const data = await api(`/api/session?id=${encodeURIComponent(state.sessionId)}`);
@@ -387,7 +390,7 @@
       } catch {
         /* ignore */
       }
-    }, 60000);
+    }, delay);
   }
 
   // ---------- Sending ----------
@@ -565,6 +568,7 @@
       attached.forEach((item) => item.url && URL.revokeObjectURL(item.url));
       state.sending = false;
       render();
+      if (state.order) startPolling();
     } catch (err) {
       state.sending = false;
       state.messages = state.messages.slice(0, -1);
@@ -633,7 +637,7 @@
   el.reset.addEventListener("click", () => {
     if (state.sending) return;
     localStorage.removeItem(SESSION_KEY);
-    clearInterval(state.pollTimer);
+    clearTimeout(state.pollTimer);
     Object.assign(state, { sessionId: null, messages: [], quote: null, order: null, showOrderForm: false });
     clearPending(true);
     el.input.value = "";

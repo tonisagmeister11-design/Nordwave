@@ -17,3 +17,14 @@ CHAT_EFFORT = "low"
 
 [observability]
 enabled = true
+
+# Website builds run in the background through this queue (up to 15 minutes each).
+[[queues.producers]]
+binding = "BUILD_QUEUE"
+queue = "nordwave-builds"
+
+[[queues.consumers]]
+queue = "nordwave-builds"
+max_batch_size = 1
+max_batch_timeout = 1
+max_retries = 4
