@@ -1,11 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, createClient, runAssistantTurn } from "./assistant";
 import {
-  FILE_TTL_SECONDS,
   FileError,
   MAX_FILES_PER_SESSION,
   MAX_MESSAGE_BYTES,
   attachmentNote,
+  deleteSessionFiles,
   readStoredFile,
   storeAndDescribe,
   validateUploads,
@@ -15,13 +15,10 @@ import type { Quote } from "./pricing";
 import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 90;
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 40;
 const MAX_MESSAGES_PER_IP_PER_HOUR = 60;
 const MAX_FILES_PER_IP_PER_HOUR = 40;
-/** Older conversations are closed so that they never point to expired files. */
-const MAX_SESSION_AGE_MS = (FILE_TTL_SECONDS - 60 * 60 * 24 * 7) * 1000;
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -50,11 +47,33 @@ async function loadSession(env: Env, id: string): Promise<Session | null> {
   return env.NORDWAVE_KV.get<Session>(`session:${id}`, "json");
 }
 
+/** Short overview of a chat, stored with it so the admin list needs no extra reads. */
+export interface SessionSummary {
+  createdAt: number;
+  updatedAt: number;
+  lang: string;
+  messages: number;
+  files: number;
+  orderId?: string;
+  total?: number;
+  preview: string;
+}
+
+/** Chats are kept permanently (no expiry). */
 async function saveSession(env: Env, session: Session): Promise<void> {
   session.updatedAt = Date.now();
-  await env.NORDWAVE_KV.put(`session:${session.id}`, JSON.stringify(session), {
-    expirationTtl: SESSION_TTL_SECONDS,
-  });
+  const firstMessage = session.transcript.find((entry) => entry.role === "user")?.text ?? "";
+  const metadata: SessionSummary = {
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    lang: session.lang,
+    messages: session.transcript.length,
+    files: session.files?.length ?? 0,
+    ...(session.order ? { orderId: session.order.id } : {}),
+    ...(session.quote ? { total: session.quote.oneTimeTotal } : {}),
+    preview: firstMessage.slice(0, 100),
+  };
+  await env.NORDWAVE_KV.put(`session:${session.id}`, JSON.stringify(session), { metadata });
 }
 
 async function saveOrder(env: Env, order: Order): Promise<void> {
@@ -178,7 +197,6 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   }
   session.lang = normalizeLang(input.lang ?? session.lang);
   if (session.userTurns >= MAX_USER_TURNS) return error("conversation_limit", 429);
-  if (Date.now() - session.createdAt > MAX_SESSION_AGE_MS) return error("conversation_limit", 429);
   if ((session.files?.length ?? 0) + incoming.length > MAX_FILES_PER_SESSION) return error("session_file_limit", 400);
 
   try {
@@ -298,6 +316,45 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
     const list = await env.NORDWAVE_KV.list({ prefix: "order:" });
     const orders = await Promise.all(list.keys.map((key) => env.NORDWAVE_KV.get<Order>(key.name, "json")));
     return json({ orders: orders.filter(Boolean).sort((a, b) => b!.createdAt - a!.createdAt) });
+  }
+
+  // All chats, newest first (also those without an order).
+  if (request.method === "GET" && url.pathname === "/api/admin/sessions") {
+    const sessions: (SessionSummary & { id: string })[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await env.NORDWAVE_KV.list<SessionSummary>({ prefix: "session:", cursor });
+      for (const key of page.keys) {
+        sessions.push({ id: key.name.slice("session:".length), ...(key.metadata ?? ({} as SessionSummary)) });
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+    sessions.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+    return json({ count: sessions.length, sessions });
+  }
+
+  const sessionMatch = url.pathname.match(/^\/api\/admin\/sessions\/([0-9a-f-]{36})$/i);
+  if (sessionMatch) {
+    const session = await loadSession(env, sessionMatch[1]);
+    if (!session) return error("not_found", 404);
+    if (request.method === "GET") {
+      return json({
+        id: session.id,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        lang: session.lang,
+        transcript: session.transcript,
+        files: session.files ?? [],
+        quote: session.quote ?? null,
+        order: session.order ?? null,
+      });
+    }
+    // Delete a chat with all its files, e.g. when a customer asks for it.
+    if (request.method === "DELETE") {
+      await deleteSessionFiles(env, env.ANTHROPIC_API_KEY ? createClient(env) : null, session.id, session.files ?? []);
+      await env.NORDWAVE_KV.delete(`session:${session.id}`);
+      return json({ deleted: session.id });
+    }
   }
 
   const file = url.pathname.match(/^\/api\/admin\/files\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i);

@@ -7,7 +7,8 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - Projektchat über den ganzen Bildschirm. Beim ersten Öffnen erscheint einmalig der Hinweis „Dieser Chat läuft mit KI“ zum Akzeptieren; danach wird er nicht mehr angezeigt. Das KI-Modell wird nicht genannt.
 - Die KI antwortet mit einer kurzen, natürlichen Wartezeit (ca. 3–10 Sekunden, einstellbar in `public/js/chat.js`, Funktion `replyDelay`)
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
-- Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden 90 Tage gespeichert und sind für den Bau der Website abrufbar.
+- Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden dauerhaft gespeichert und sind für den Bau der Website abrufbar.
+- Alle Chats werden dauerhaft gespeichert (auch die ohne Bestellung), samt Dateien, Angebot und Bestellung.
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
 ![Startseite](docs/vorschau-startseite.png)
@@ -67,6 +68,28 @@ npm run dev
 
 Dann <http://localhost:8787> öffnen.
 
+## Chats ansehen und löschen
+
+Alle Chats auflisten (neueste zuerst, mit Vorschau, Anzahl Nachrichten/Dateien und ggf. Angebotssumme):
+
+```bash
+curl https://DEINE-DOMAIN/api/admin/sessions -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Einen Chat komplett ansehen (Verlauf, Dateien, Angebot, Bestellung):
+
+```bash
+curl https://DEINE-DOMAIN/api/admin/sessions/CHAT-ID -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Einen Chat mit allen Dateien löschen (z. B. wenn ein Kunde das verlangt; eine Bestellung bleibt dabei erhalten):
+
+```bash
+curl -X DELETE https://DEINE-DOMAIN/api/admin/sessions/CHAT-ID -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Speicherplatz: Im kostenlosen Cloudflare-Tarif hat der Speicher (KV) 1 GB. Chats brauchen sehr wenig, Dateien mehr. Wird es knapp, entweder den Workers-Paid-Tarif nehmen (5 $/Monat, dann 0,50 $ pro weiterem GB) oder Dateien auf Cloudflare R2 umstellen (10 GB gratis, muss im Dashboard aktiviert werden).
+
 ## Bestellungen verwalten
 
 Alle Bestellungen ansehen:
@@ -117,13 +140,12 @@ Die Seite liefert automatisch `/robots.txt` und `/sitemap.xml`. Außerdem:
 - max. 40 Nachrichten pro Gespräch
 - max. 60 Nachrichten pro Stunde und IP-Adresse
 - max. 40 hochgeladene Dateien pro Stunde und IP-Adresse
-- Gespräche laufen nach 83 Tagen ab, damit sie nie auf bereits gelöschte Dateien verweisen
 
 Die Werte stehen oben in `src/index.ts`.
 
 ## Vor dem Livegang
 
-- [ ] Impressum, Datenschutzerklärung und AGB mit echten Daten füllen (am besten rechtlich prüfen lassen). In der Datenschutzerklärung auch erwähnen, dass hochgeladene Dateien gespeichert und von der KI verarbeitet werden (90 Tage).
+- [ ] Impressum, Datenschutzerklärung und AGB mit echten Daten füllen (am besten rechtlich prüfen lassen). In der Datenschutzerklärung auch erwähnen, dass hochgeladene Dateien gespeichert und von der KI verarbeitet werden (dauerhaft, bis zur Löschung).
 - [ ] Preise in `public/pricing.json` prüfen
 - [ ] Gewerbe anmelden
 

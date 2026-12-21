@@ -7,8 +7,6 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_MESSAGE_BYTES = 30 * 1024 * 1024;
 export const MAX_FILES_PER_MESSAGE = 5;
 export const MAX_FILES_PER_SESSION = 30;
-/** Files are kept for 90 days, both in KV and with the API. */
-export const FILE_TTL_SECONDS = 60 * 60 * 24 * 90;
 
 /** Largest image that is shown to the model; bigger ones are only stored. */
 const MAX_IMAGE_BYTES_FOR_MODEL = 5 * 1024 * 1024;
@@ -98,6 +96,20 @@ function textOf(file: StoredFile, bytes: Uint8Array): string {
 
 const fileKey = (sessionId: string, fileId: string) => `file:${sessionId}:${fileId}`;
 
+/** Deletes all stored files of a session, in KV and with the API. */
+export async function deleteSessionFiles(env: Env, client: Anthropic | null, sessionId: string, files: StoredFile[]) {
+  for (const file of files) {
+    await env.NORDWAVE_KV.delete(fileKey(sessionId, file.id));
+    if (client && file.apiFileId) {
+      try {
+        await client.files.delete(file.apiFileId);
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+}
+
 export async function readStoredFile(env: Env, sessionId: string, fileId: string) {
   return env.NORDWAVE_KV.getWithMetadata<{ name: string; mime: string }>(fileKey(sessionId, fileId), "arrayBuffer");
 }
@@ -138,8 +150,8 @@ export async function storeAndDescribe(
 ): Promise<Anthropic.Beta.BetaContentBlockParam[]> {
   const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
   for (const { meta, bytes } of files) {
+    // Kept permanently, like the chats.
     await env.NORDWAVE_KV.put(fileKey(sessionId, meta.id), bytes, {
-      expirationTtl: FILE_TTL_SECONDS,
       metadata: { name: meta.name, mime: meta.mime },
     });
 
@@ -150,7 +162,6 @@ export async function storeAndDescribe(
       }
       const uploaded = await client.files.upload({
         file: await toFile(bytes, meta.name, { type: meta.mime }),
-        expires_in_seconds: FILE_TTL_SECONDS,
       });
       meta.apiFileId = uploaded.id;
       blocks.push(
