@@ -1,0 +1,105 @@
+# Nordwave
+
+Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und Bestellstatus.
+
+- Englisch als Standardsprache, umschaltbar auf Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Polnisch und Türkisch (Browsersprache wird automatisch erkannt)
+- Animierter Wellen-Hintergrund (WebGL), Glas-Optik, optimiert für Handy und Desktop
+- Projektchat mit dem Hinweis „This chat runs with AI“; das KI-Modell wird nicht genannt
+- Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
+- Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
+
+## Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `public/` | Die Website selbst (HTML, CSS, JavaScript) |
+| `public/pricing.json` | **Preisliste**: hier änderst du alle Preise |
+| `public/js/i18n.js` | Alle Texte in allen Sprachen |
+| `public/imprint.html`, `privacy.html`, `terms.html` | Impressum, Datenschutz, AGB (Vorlagen, **müssen ausgefüllt werden**) |
+| `src/` | Server (Cloudflare Worker): Chat, Angebote, Bestellungen |
+| `src/assistant.ts` | Anweisungen für den KI-Assistenten |
+
+Der API-Key steht **nie** im Code. Er wird als geheimes Secret bei Cloudflare hinterlegt.
+
+## Einrichtung (einmalig)
+
+Voraussetzungen: [Node.js](https://nodejs.org) und ein kostenloses Cloudflare-Konto.
+
+```bash
+npm install
+npx wrangler login
+
+# Speicher für Gespräche und Bestellungen anlegen.
+# Die ausgegebene id in wrangler.toml bei NORDWAVE_KV eintragen.
+npx wrangler kv namespace create NORDWAVE_KV
+
+# Geheime Schlüssel hinterlegen (werden abgefragt, nicht im Code gespeichert)
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put ADMIN_TOKEN      # ein langes, zufälliges Passwort für den Admin-Zugang
+
+# Online stellen
+npm run deploy
+```
+
+Danach ist die Seite unter `https://nordwave.<dein-name>.workers.dev` erreichbar. Eine eigene Domain kannst du im Cloudflare-Dashboard verbinden.
+
+## Lokal testen
+
+Lege eine Datei `.dev.vars` an (wird nicht ins Repo hochgeladen):
+
+```
+ANTHROPIC_API_KEY=dein-key
+ADMIN_TOKEN=irgendein-test-passwort
+```
+
+```bash
+npm run dev
+```
+
+Dann <http://localhost:8787> öffnen.
+
+## Bestellungen verwalten
+
+Alle Bestellungen ansehen:
+
+```bash
+curl https://DEINE-DOMAIN/api/admin/orders -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Eine Bestellung mit Chatverlauf ansehen:
+
+```bash
+curl https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
+Status ändern (der Kunde sieht ihn im Chat), z. B. Vorschau ist fertig:
+
+```bash
+curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID \
+  -H "Authorization: Bearer DEIN_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"status":"preview_ready","previewUrl":"https://..."}'
+```
+
+Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered`, `cancelled`.
+
+## Schutz vor hohen Kosten
+
+- max. 2000 Zeichen pro Nachricht
+- max. 40 Nachrichten pro Gespräch
+- max. 60 Nachrichten pro Stunde und IP-Adresse
+
+Die Werte stehen oben in `src/index.ts`.
+
+## Vor dem Livegang
+
+- [ ] Impressum, Datenschutzerklärung und AGB mit echten Daten füllen (am besten rechtlich prüfen lassen)
+- [ ] Preise in `public/pricing.json` prüfen
+- [ ] Gewerbe anmelden
+
+## Nächste Ausbaustufe (noch nicht enthalten)
+
+1. Automatische Erstellung der Website aus dem Projekt-Briefing
+2. Vorschau-Link mit Wasserzeichen, gehostet auf dem eigenen Server
+3. Zahlung über Stripe Checkout; nach erfolgreicher Zahlung automatische Auslieferung
+4. E-Mail-Benachrichtigungen an Kunden und an dich
+5. Admin-Oberfläche statt `curl`-Befehlen

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Nordwave — Websites that make your business stand out</title>
+    <meta
+      name="description"
+      content="Nordwave designs and builds modern websites, online shops and booking pages for businesses. Fixed prices and a free preview before you pay."
+    />
+    <meta name="theme-color" content="#050912" />
+    <meta property="og:title" content="Nordwave — Websites that make your business stand out" />
+    <meta property="og:description" content="Modern websites, online shops and booking pages. Fixed prices and a free preview before you pay." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <canvas id="waves" aria-hidden="true"></canvas>
+    <div class="bg-veil" aria-hidden="true"></div>
+
+    <!-- SVG symbols -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="nw-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#7aa2ff" />
+          <stop offset="0.55" stop-color="#4fd8cf" />
+          <stop offset="1" stop-color="#a891ff" />
+        </linearGradient>
+      </defs>
+      <symbol id="i-logo" viewBox="0 0 32 32">
+        <rect x="1" y="1" width="30" height="30" rx="9" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)" />
+        <path d="M6 13.5c3.3-3 6.7-3 10 0s6.7 3 10 0" fill="none" stroke="url(#nw-grad)" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M6 19c3.3-3 6.7-3 10 0s6.7 3 10 0" fill="none" stroke="url(#nw-grad)" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />
+        <path d="M9 24c2.3-1.8 4.7-1.8 7 0s4.7 1.8 7 0" fill="none" stroke="url(#nw-grad)" stroke-width="2.2" stroke-linecap="round" opacity="0.4" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></g></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z" fill="currentColor" /></symbol>
+      <symbol id="i-layout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 9h18M8 13h8M8 16.5h5" stroke-linecap="round" /></g></symbol>
+      <symbol id="i-building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="3" /><path d="M3 8.5h18M8 3.5v17M12 12.5h5M12 16h5" stroke-linecap="round" /></g></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z" /><path d="M9 10V6.5a3 3 0 0 1 6 0V10" stroke-linecap="round" /></g></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" stroke-linecap="round" /></g></symbol>
+      <symbol id="i-lang" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c.6 3.4 2.8 6 6 7.5M11 5c-.7 3.6-3 6.6-7 8" /><path d="M13 21l4-9 4 9M14.4 18h5.2" /></g></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z" /><path d="M8.8 12.2l2.2 2.2 4.3-4.4" stroke-linecap="round" /></g></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke-linejoin="round" /><circle cx="12" cy="12" r="3" /></g></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h6" stroke-linecap="round" /></g></symbol>
+    </svg>
+
+    <!-- Navigation -->
+    <header class="nav" id="nav">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="Nordwave">
+          <svg class="brand-mark"><use href="#i-logo" /></svg>
+          Nordwave
+        </a>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#services" data-i18n="nav.services">Services</a></li>
+          <li><a href="#process" data-i18n="nav.process">Process</a></li>
+          <li><a href="#pricing" data-i18n="nav.pricing">Pricing</a></li>
+          <li><a href="#faq" data-i18n="nav.faq">FAQ</a></li>
+        </ul>
+        <div class="nav-actions">
+          <div class="lang" id="lang">
+            <button class="lang-button" id="lang-button" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:lang.label">
+              <svg><use href="#i-globe" /></svg>
+              <span id="lang-current">EN</span>
+            </button>
+            <ul class="lang-menu" id="lang-menu" role="menu"></ul>
+          </div>
+          <button class="btn btn-primary btn-small nav-cta" data-open-chat data-i18n="nav.cta">Start a project</button>
+          <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links" data-i18n-attr="aria-label:nav.menu">
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <p class="eyebrow reveal" data-i18n="hero.eyebrow">Web design studio</p>
+            <h1 class="reveal" style="--delay: 0.08s">
+              <span data-i18n="hero.title1">Websites that make your business</span>
+              <span class="gradient-text" data-i18n="hero.title2">stand out.</span>
+            </h1>
+            <p class="lead reveal" style="--delay: 0.16s" data-i18n="hero.lead">
+              We design and build fast, modern websites for businesses, freelancers and shops — with fixed prices and a free preview before you pay.
+            </p>
+            <div class="hero-actions reveal" style="--delay: 0.24s">
+              <button class="btn btn-primary" data-open-chat>
+                <span data-i18n="hero.primary">Start your project</span>
+                <svg><use href="#i-arrow" /></svg>
+              </button>
+              <a class="btn btn-ghost" href="#pricing" data-i18n="hero.secondary">View pricing</a>
+            </div>
+            <ul class="hero-points reveal" style="--delay: 0.32s">
+              <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point1">Free preview before you pay</span></li>
+              <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point2">Fixed prices, no surprises</span></li>
+              <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point3">Online in days, not months</span></li>
+            </ul>
+          </div>
+
+          <div class="hero-visual reveal" style="--delay: 0.2s" aria-hidden="true">
+            <div class="mock glass">
+              <div class="mock-bar">
+                <i></i><i></i><i></i>
+                <div class="mock-url">yourbusiness.com</div>
+              </div>
+              <div class="mock-screen">
+                <div class="m-wave"></div>
+                <div class="m-content">
+                  <div class="m-line title"></div>
+                  <div class="m-line title two"></div>
+                  <div class="m-line"></div>
+                  <div class="m-line short"></div>
+                  <div class="m-btns"><span></span><span></span></div>
+                  <div class="m-cards"><span></span><span></span><span></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="chip chip-1 glass">
+              <div class="chip-icon"><svg><use href="#i-doc" /></svg></div>
+              <div><strong data-i18n="mock.chip1.title">Quote ready</strong><span data-i18n="mock.chip1.text">Fixed price in minutes</span></div>
+            </div>
+            <div class="chip chip-2 glass">
+              <div class="chip-icon"><svg><use href="#i-eye" /></svg></div>
+              <div><strong data-i18n="mock.chip2.title">Preview ready</strong><span data-i18n="mock.chip2.text">Review before you pay</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services -->
+      <section id="services">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow reveal" data-i18n="services.eyebrow">What we build</p>
+            <h2 class="reveal" data-i18n="services.title">Everything your business needs online.</h2>
+            <p class="lead reveal" data-i18n="services.lead">From a single landing page to a complete online shop — designed, built and set up for you.</p>
+          </div>
+          <div class="cards">
+            <article class="card glass reveal">
+              <div class="icon"><svg><use href="#i-layout" /></svg></div>
+              <h3 data-i18n="s1.title">Landing pages</h3>
+              <p data-i18n="s1.text">One focused page that explains what you do and turns visitors into customers.</p>
+            </article>
+            <article class="card glass reveal" style="--delay: 0.06s">
+              <div class="icon"><svg><use href="#i-building" /></svg></div>
+              <h3 data-i18n="s2.title">Business websites</h3>
+              <p data-i18n="s2.text">Several pages for your services, team, references and contact — clear and easy to use.</p>
+            </article>
+            <article class="card glass reveal" style="--delay: 0.12s">
+              <div class="icon"><svg><use href="#i-bag" /></svg></div>
+              <h3 data-i18n="s3.title">Online shops</h3>
+              <p data-i18n="s3.text">Sell your products online with secure checkout, product pages and order emails.</p>
+            </article>
+            <article class="card glass reveal">
+              <div class="icon"><svg><use href="#i-card" /></svg></div>
+              <h3 data-i18n="s4.title">Payments &amp; booking</h3>
+              <p data-i18n="s4.text">Accept card payments, sell vouchers or let customers book appointments directly.</p>
+            </article>
+            <article class="card glass reveal" style="--delay: 0.06s">
+              <div class="icon"><svg><use href="#i-lang" /></svg></div>
+              <h3 data-i18n="s5.title">Multilingual</h3>
+              <p data-i18n="s5.text">Reach more customers with your website in several languages.</p>
+            </article>
+            <article class="card glass reveal" style="--delay: 0.12s">
+              <div class="icon"><svg><use href="#i-shield" /></svg></div>
+              <h3 data-i18n="s6.title">Hosting &amp; care</h3>
+              <p data-i18n="s6.text">We put your website online and keep it fast, secure and up to date.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Process -->
+      <section id="process">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow reveal" data-i18n="process.eyebrow">How it works</p>
+            <h2 class="reveal" data-i18n="process.title">From idea to launch in four steps.</h2>
+            <p class="lead reveal" data-i18n="process.lead">Simple, transparent and without risk: you only pay once you have seen your website.</p>
+          </div>
+          <div class="steps">
+            <article class="step glass reveal">
+              <span class="step-num">01</span>
+              <h3 data-i18n="p1.title">Tell us what you need</h3>
+              <p data-i18n="p1.text">Describe your project in the chat.</p>
+            </article>
+            <article class="step glass reveal" style="--delay: 0.08s">
+              <span class="step-num">02</span>
+              <h3 data-i18n="p2.title">Get a fixed quote</h3>
+              <p data-i18n="p2.text">You receive a clear price right away.</p>
+            </article>
+            <article class="step glass reveal" style="--delay: 0.16s">
+              <span class="step-num">03</span>
+              <h3 data-i18n="p3.title">Review your preview</h3>
+              <p data-i18n="p3.text">We build your website and send you a preview.</p>
+            </article>
+            <article class="step glass reveal" style="--delay: 0.24s">
+              <span class="step-num">04</span>
+              <h3 data-i18n="p4.title">Pay and go live</h3>
+              <p data-i18n="p4.text">Only when you're happy do you pay.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing">
+        <div class="container">
+          <div class="section-head center">
+            <p class="eyebrow reveal" data-i18n="pricing.eyebrow">Pricing</p>
+            <h2 class="reveal" data-i18n="pricing.title">Clear prices. Pay only when you're happy.</h2>
+            <p class="lead reveal" style="margin-inline: auto" data-i18n="pricing.lead">One-time fixed prices including design, development and setup.</p>
+          </div>
+          <div class="tiers">
+            <article class="tier glass reveal">
+              <h3 data-i18n="pkg.landing">Landing page</h3>
+              <p class="tier-desc" data-i18n="tier.landing.desc"></p>
+              <div class="price"><small data-i18n="pricing.from">from</small><strong data-price="landing">€490</strong></div>
+              <ul class="features">
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.landing.f1"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.landing.f2"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.landing.f3"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.landing.f4"></span></li>
+              </ul>
+              <button class="btn btn-ghost" data-open-chat="landing" data-i18n="pricing.choose">Get a quote</button>
+            </article>
+            <article class="tier glass featured reveal" style="--delay: 0.08s">
+              <span class="badge" data-i18n="pricing.popular">Most popular</span>
+              <h3 data-i18n="pkg.business">Business website</h3>
+              <p class="tier-desc" data-i18n="tier.business.desc"></p>
+              <div class="price"><small data-i18n="pricing.from">from</small><strong data-price="business">€1,290</strong></div>
+              <ul class="features">
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.business.f1"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.business.f2"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.business.f3"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.business.f4"></span></li>
+              </ul>
+              <button class="btn btn-primary" data-open-chat="business" data-i18n="pricing.choose">Get a quote</button>
+            </article>
+            <article class="tier glass reveal" style="--delay: 0.16s">
+              <h3 data-i18n="pkg.shop">Online shop</h3>
+              <p class="tier-desc" data-i18n="tier.shop.desc"></p>
+              <div class="price"><small data-i18n="pricing.from">from</small><strong data-price="shop">€2,490</strong></div>
+              <ul class="features">
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.shop.f1"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.shop.f2"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.shop.f3"></span></li>
+                <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="tier.shop.f4"></span></li>
+              </ul>
+              <button class="btn btn-ghost" data-open-chat="shop" data-i18n="pricing.choose">Get a quote</button>
+            </article>
+          </div>
+
+          <div class="addons glass reveal">
+            <h3 data-i18n="pricing.addons">Add-ons</h3>
+            <ul class="addon-list" id="addon-list"></ul>
+          </div>
+          <p class="pricing-note reveal" data-i18n="pricing.note"></p>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq">
+        <div class="container">
+          <div class="section-head center">
+            <p class="eyebrow reveal" data-i18n="faq.eyebrow">FAQ</p>
+            <h2 class="reveal" data-i18n="faq.title">Frequently asked questions</h2>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item glass reveal"><summary data-i18n="q1"></summary><p data-i18n="a1"></p></details>
+            <details class="faq-item glass reveal"><summary data-i18n="q2"></summary><p data-i18n="a2"></p></details>
+            <details class="faq-item glass reveal"><summary data-i18n="q3"></summary><p data-i18n="a3"></p></details>
+            <details class="faq-item glass reveal"><summary data-i18n="q4"></summary><p data-i18n="a4"></p></details>
+            <details class="faq-item glass reveal"><summary data-i18n="q5"></summary><p data-i18n="a5"></p></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="cta">
+        <div class="container">
+          <div class="cta-box glass reveal">
+            <h2 data-i18n="cta.title">Ready for your new website?</h2>
+            <p data-i18n="cta.text">Tell us about your project — your quote is ready in minutes.</p>
+            <button class="btn btn-primary" data-open-chat>
+              <span data-i18n="cta.button">Start your project</span>
+              <svg><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>
+          <a href="#top" class="brand"><svg class="brand-mark"><use href="#i-logo" /></svg>Nordwave</a>
+          <p data-i18n="footer.tagline">Websites for businesses that want to stand out.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="/imprint.html" data-i18n="footer.imprint">Imprint</a></li>
+          <li><a href="/privacy.html" data-i18n="footer.privacy">Privacy</a></li>
+          <li><a href="/terms.html" data-i18n="footer.terms">Terms</a></li>
+        </ul>
+        <div class="copyright">© <span id="year"></span> Nordwave. <span data-i18n="footer.rights">All rights reserved.</span></div>
+      </div>
+    </footer>
+
+    <!-- Chat -->
+    <button class="chat-launcher" id="chat-launcher" data-open-chat>
+      <svg><use href="#i-chat" /></svg>
+      <span data-i18n="chat.open">Chat with us</span>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+
+    <div class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chat-title">
+      <div class="chat-head">
+        <div class="chat-avatar" aria-hidden="true"><svg><use href="#i-logo" /></svg></div>
+        <div class="chat-title">
+          <strong id="chat-title"><span class="chat-brand">Nordwave · </span><span data-i18n="chat.title">Project assistant</span></strong>
+          <span class="ai-tag"><svg><use href="#i-spark" /></svg><span data-i18n="chat.ai">This chat runs with AI</span></span>
+        </div>
+        <button class="icon-btn" id="chat-reset" data-i18n-attr="aria-label:chat.new,title:chat.new"><svg><use href="#i-refresh" /></svg></button>
+        <button class="icon-btn" id="chat-close" data-i18n-attr="aria-label:chat.close,title:chat.close"><svg><use href="#i-close" /></svg></button>
+      </div>
+      <div class="chat-body" id="chat-body" aria-live="polite"></div>
+      <div class="chat-foot">
+        <form class="chat-form" id="chat-form">
+          <textarea id="chat-input" rows="1" maxlength="2000" data-i18n-attr="placeholder:chat.placeholder,aria-label:chat.placeholder"></textarea>
+          <button class="send-btn" id="chat-send" type="submit" disabled data-i18n-attr="aria-label:chat.send"><svg><use href="#i-send" /></svg></button>
+        </form>
+        <p class="chat-privacy"><span data-i18n="chat.privacy">By using the chat you agree to our</span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="chat.privacyLink">privacy policy</a>.</p>
+      </div>
+    </div>
+
+    <script src="/js/i18n.js"></script>
+    <script src="/js/waves.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/chat.js"></script>
+  </body>
+</html>

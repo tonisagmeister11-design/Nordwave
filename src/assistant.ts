@@ -1,0 +1,181 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { ADDON_KEYS, PACKAGE_KEYS, buildQuote, catalogSummary, type Quote, type QuoteInput } from "./pricing";
+import type { Env, Session } from "./types";
+
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  de: "German",
+  es: "Spanish",
+  fr: "French",
+  it: "Italian",
+  pt: "Portuguese",
+  nl: "Dutch",
+  pl: "Polish",
+  tr: "Turkish",
+};
+
+const STATIC_INSTRUCTIONS = `You are the project assistant of Nordwave, a studio that designs and builds websites for small businesses, freelancers and shops.
+
+Who you are
+- You are an AI assistant, and the chat window tells the customer so. If someone asks whether they are talking to a person, say honestly that you are Nordwave's AI assistant.
+- Do not name the underlying AI model or the company that provides it. If asked, say you are Nordwave's assistant and that you can't share technical details about it.
+- Never invent people, names, job titles or a team member who is "personally" working on something. Speak as "we" (Nordwave) when talking about the studio.
+
+Your job
+1. Find out what the customer needs: type of business, goal of the website, approximate number of pages, languages, and features such as online payments, booking, a blog, a contact form, SEO, a logo or copywriting.
+2. Ask at most two short questions per message. If the customer already gave enough information, don't ask again.
+3. As soon as you know the package, the number of pages, the extra languages and the add-ons, call the prepare_quote tool. Never calculate or promise prices yourself; prices come only from that tool.
+4. After the tool returns, tell the customer the one-time total in one or two sentences. A quote card with a breakdown and an "Accept" button is shown to them automatically, so don't repeat the full breakdown.
+5. If the customer wants changes, call prepare_quote again with the new details.
+
+How the process works (explain it when asked)
+- The customer accepts the quote with their name and email.
+- We then build the website. The status shows "Your website is in progress".
+- The customer gets a preview link to review the website and can request changes or send texts, images and other details.
+- Payment is due only when the customer is happy with the preview. After payment, the finished website is delivered or put online.
+- Typical time until the preview: one to three working days, depending on size. Do not promise exact dates.
+
+Rules
+- Be friendly, clear and professional. Keep answers short: two to five sentences.
+- Never ask for bank details, card numbers or passwords in the chat. Payment happens later on a secure payment page.
+- Only talk about Nordwave's services. Politely decline unrelated requests.
+- If a request clearly does not fit the packages (e.g. a large web app, an app with user accounts, or more than 50 pages), say that we will prepare an individual offer, ask them to describe the project in more detail and to leave their name and email address in the chat so we can get back to them. Do not call prepare_quote in that case.
+
+Pricing catalog (for choosing the right package; the tool calculates the actual price)
+${catalogSummary()}
+`;
+
+const quoteTool: Anthropic.Beta.BetaTool = {
+  name: "prepare_quote",
+  description:
+    "Creates a fixed-price quote from Nordwave's price list and shows it to the customer as a card with an Accept button. Call it once the package, the total number of pages, the extra languages and the add-ons are known. Returns the calculated quote.",
+  strict: true,
+  input_schema: {
+    type: "object",
+    properties: {
+      package: {
+        type: "string",
+        enum: PACKAGE_KEYS,
+        description: "landing = one page, business = multi-page website, shop = online shop",
+      },
+      total_pages: {
+        type: "integer",
+        description: "Total number of pages of the website (1 for a landing page).",
+      },
+      extra_languages: {
+        type: "integer",
+        description: "Number of languages in addition to the first one. 0 if the website has one language.",
+      },
+      addons: {
+        type: "array",
+        items: { type: "string", enum: ADDON_KEYS },
+        description: "Requested add-ons. Payments are already included in the shop package.",
+      },
+      summary: {
+        type: "string",
+        description: "Short summary of the project in English (business, goal, pages, features). Used as the project brief.",
+      },
+    },
+    required: ["package", "total_pages", "extra_languages", "addons", "summary"],
+    additionalProperties: false,
+  },
+};
+
+function dynamicInstructions(session: Session): string {
+  const language = LANGUAGE_NAMES[session.lang] ?? "English";
+  const parts = [
+    `The website is shown to this customer in ${language}. Reply in ${language} unless the customer writes in another language; then reply in their language.`,
+  ];
+  if (session.order) {
+    parts.push(
+      `The customer has already accepted a quote (order ${session.order.id}). Their website is in progress. Help with questions and collect any details, texts or wishes they send; do not create a new quote unless they ask for changes to the scope.`,
+    );
+  } else if (session.quote) {
+    parts.push(`A quote was already shown (total ${session.quote.oneTimeTotal} ${session.quote.currency}).`);
+  }
+  return parts.join("\n");
+}
+
+export interface AssistantResult {
+  text: string;
+  quote?: Quote;
+}
+
+/**
+ * Runs one customer turn. Appends the full assistant content (including any
+ * thinking blocks) to session.history, which must be sent back unchanged on
+ * later turns.
+ */
+export async function runAssistantTurn(env: Env, session: Session, userText: string): Promise<AssistantResult> {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
+  const snapshot = session.history.length;
+  session.history.push({ role: "user", content: userText });
+
+  let quote: Quote | undefined;
+
+  for (let step = 0; step < 4; step++) {
+    const response = await client.beta.messages.create({
+      model: env.MODEL || "claude-opus-5-5",
+      max_tokens: 8000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "medium" },
+      cache_control: { type: "ephemeral" },
+      system: `${STATIC_INSTRUCTIONS}\n${dynamicInstructions(session)}`,
+      tools: [quoteTool],
+      messages: session.history,
+    });
+
+    if (response.stop_reason === "refusal") {
+      // Drop the whole turn so the refused exchange does not stay in the history.
+      session.history.length = snapshot;
+      return { text: "" };
+    }
+
+    session.history.push({ role: "assistant", content: response.content });
+
+    const toolUses = response.content.filter(
+      (block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use",
+    );
+
+    if (response.stop_reason === "tool_use" && toolUses.length > 0) {
+      const results: Anthropic.Beta.BetaToolResultBlockParam[] = toolUses.map((toolUse) => {
+        if (toolUse.name !== "prepare_quote") {
+          return { type: "tool_result", tool_use_id: toolUse.id, content: "Unknown tool.", is_error: true };
+        }
+        try {
+          quote = buildQuote(toolUse.input as QuoteInput);
+          return {
+            type: "tool_result",
+            tool_use_id: toolUse.id,
+            content: JSON.stringify({
+              one_time_total: quote.oneTimeTotal,
+              currency: quote.currency,
+              items: quote.items,
+              optional_hosting_per_month: quote.hostingPerMonth,
+              shown_to_customer: true,
+            }),
+          };
+        } catch (error) {
+          return {
+            type: "tool_result",
+            tool_use_id: toolUse.id,
+            content: `Could not create the quote: ${(error as Error).message}`,
+            is_error: true,
+          };
+        }
+      });
+      session.history.push({ role: "user", content: results });
+      continue;
+    }
+
+    const text = response.content
+      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("\n\n")
+      .trim();
+    return { text, quote };
+  }
+
+  return { text: "", quote };
+}

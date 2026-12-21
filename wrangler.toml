@@ -1,0 +1,20 @@
+name = "nordwave"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+[[kv_namespaces]]
+binding = "NORDWAVE_KV"
+# Create it with: npx wrangler kv namespace create NORDWAVE_KV
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+MODEL = "claude-opus-5-5"
+
+[observability]
+enabled = true

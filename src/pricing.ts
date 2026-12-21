@@ -1,0 +1,112 @@
+import catalog from "../public/pricing.json";
+
+export type PackageKey = keyof typeof catalog.packages;
+export type AddonKey = keyof typeof catalog.addons;
+
+export const PACKAGE_KEYS = Object.keys(catalog.packages) as PackageKey[];
+export const ADDON_KEYS = Object.keys(catalog.addons) as AddonKey[];
+
+export interface QuoteItem {
+  /** Translation key suffix used by the frontend, e.g. "pkg.business" or "addon.payments". */
+  key: string;
+  qty: number;
+  unit: number;
+  total: number;
+}
+
+export interface Quote {
+  id: string;
+  createdAt: number;
+  package: PackageKey;
+  totalPages: number;
+  extraLanguages: number;
+  addons: AddonKey[];
+  summary: string;
+  items: QuoteItem[];
+  oneTimeTotal: number;
+  hostingPerMonth: number;
+  currency: string;
+}
+
+export interface QuoteInput {
+  package: string;
+  total_pages: number;
+  extra_languages: number;
+  addons: string[];
+  summary: string;
+}
+
+const clampInt = (value: unknown, min: number, max: number): number => {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, n));
+};
+
+/**
+ * Prices are always calculated here, from pricing.json, never by the model.
+ * The model only decides which package and add-ons fit the request.
+ */
+export function buildQuote(input: QuoteInput): Quote {
+  if (!PACKAGE_KEYS.includes(input.package as PackageKey)) {
+    throw new Error(`Unknown package: ${input.package}`);
+  }
+  const pkgKey = input.package as PackageKey;
+  const pkg = catalog.packages[pkgKey];
+
+  const totalPages = clampInt(input.total_pages, pkg.includedPages, 50);
+  const extraPages = Math.max(0, totalPages - pkg.includedPages);
+  const extraLanguages = clampInt(input.extra_languages, 0, 10);
+  const addons = [...new Set(input.addons)].filter((a): a is AddonKey =>
+    ADDON_KEYS.includes(a as AddonKey),
+  );
+  // An online shop always includes payments.
+  const billableAddons = pkgKey === "shop" ? addons.filter((a) => a !== "payments") : addons;
+
+  const items: QuoteItem[] = [
+    { key: `pkg.${pkgKey}`, qty: 1, unit: pkg.price, total: pkg.price },
+  ];
+  if (extraPages > 0) {
+    items.push({ key: "extra_page", qty: extraPages, unit: catalog.extraPage, total: extraPages * catalog.extraPage });
+  }
+  if (extraLanguages > 0) {
+    items.push({
+      key: "extra_language",
+      qty: extraLanguages,
+      unit: catalog.extraLanguage,
+      total: extraLanguages * catalog.extraLanguage,
+    });
+  }
+  for (const addon of billableAddons) {
+    const unit = catalog.addons[addon];
+    items.push({ key: `addon.${addon}`, qty: 1, unit, total: unit });
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    createdAt: Date.now(),
+    package: pkgKey,
+    totalPages,
+    extraLanguages,
+    addons,
+    summary: String(input.summary ?? "").slice(0, 1200),
+    items,
+    oneTimeTotal: items.reduce((sum, item) => sum + item.total, 0),
+    hostingPerMonth: catalog.hostingPerMonth,
+    currency: catalog.currency,
+  };
+}
+
+/** Short text version of the catalog for the assistant's instructions. */
+export function catalogSummary(): string {
+  const lines = [
+    `Currency: ${catalog.currency}. All prices are fixed one-time prices unless noted.`,
+    `Packages:`,
+    `- landing: one-page website, ${catalog.packages.landing.price}`,
+    `- business: website with up to ${catalog.packages.business.includedPages} pages, ${catalog.packages.business.price}`,
+    `- shop: online shop incl. payments, up to ${catalog.packages.shop.includedPages} content pages, ${catalog.packages.shop.price}`,
+    `Each additional page: ${catalog.extraPage}. Each additional language: ${catalog.extraLanguage}.`,
+    `Add-ons: ${ADDON_KEYS.map((k) => `${k} ${catalog.addons[k]}`).join(", ")}.`,
+    `Optional hosting and care: ${catalog.hostingPerMonth} per month.`,
+  ];
+  return lines.join("\n");
+}
