@@ -1,6 +1,7 @@
 // Bundles everything in public/ into src/generated/static.ts so the Worker can serve it itself.
 import { readdirSync, readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative, extname } from "node:path";
+import { createHash } from "node:crypto";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const PUBLIC = join(ROOT, "public");
@@ -41,6 +42,20 @@ const entries = walk(PUBLIC)
       base64: !text,
     };
   });
+
+// Cache busting: give every CSS/JS/JSON reference in HTML a content hash, e.g. /css/styles.css?v=1a2b3c4d.
+// Browsers then always fetch the new file after an update.
+const versions = Object.fromEntries(
+  entries
+    .filter((e) => !e.path.endsWith(".html"))
+    .map((e) => [e.path, createHash("sha256").update(e.body).digest("hex").slice(0, 10)]),
+);
+for (const entry of entries) {
+  if (!entry.path.endsWith(".html")) continue;
+  entry.body = entry.body.replace(/(href|src)="(\/[^"?#]+\.(?:css|js|svg))"/g, (match, attr, path) =>
+    versions[path] ? `${attr}="${path}?v=${versions[path]}"` : match,
+  );
+}
 
 mkdirSync(join(ROOT, "src/generated"), { recursive: true });
 writeFileSync(

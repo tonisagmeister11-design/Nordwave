@@ -26,7 +26,13 @@ export function serveStatic(request: Request, url: URL): Response {
   const isHtml = file.type.startsWith("text/html");
   const headers = {
     "content-type": file.type,
-    "cache-control": isHtml || status !== 200 ? "no-cache" : "public, max-age=3600",
+    // Versioned files (?v=hash) never change, so they can be cached for a long time.
+    "cache-control":
+      isHtml || status !== 200
+        ? "no-cache"
+        : url.searchParams.has("v")
+          ? "public, max-age=31536000, immutable"
+          : "no-cache",
     ...SECURITY_HEADERS,
   };
   const body = request.method === "HEAD" ? null : file.base64 ? decode(file.body) : file.body;

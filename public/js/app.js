@@ -153,7 +153,7 @@
     );
   }
 
-  fetch("/pricing.json")
+  fetch("/pricing.json", { cache: "no-cache" })
     .then((res) => res.json())
     .then((data) => {
       NW.pricing = data;
