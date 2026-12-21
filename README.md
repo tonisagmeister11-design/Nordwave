@@ -8,6 +8,9 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
+![Startseite](docs/vorschau-startseite.png)
+![Chat mit Angebot](docs/vorschau-chat.png)
+
 ## Aufbau
 
 | Pfad | Inhalt |
