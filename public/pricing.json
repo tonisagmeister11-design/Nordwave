@@ -12,6 +12,10 @@
     "shop": {
       "price": 2490,
       "includedPages": 5
+    },
+    "webapp": {
+      "price": 3990,
+      "includedPages": 5
     }
   },
   "extraPage": 120,

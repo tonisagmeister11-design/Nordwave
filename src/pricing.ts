@@ -94,7 +94,10 @@ export function buildQuote(input: QuoteInput): Quote {
     extraLanguages,
     addons,
     summary: String(input.summary ?? "").slice(0, 1200),
-    buildEffort: BUILD_EFFORTS.includes(input.build_effort as BuildEffort)
+    // Web apps (server, database, accounts) always get the highest effort.
+    buildEffort: pkgKey === "webapp"
+      ? "high"
+      : BUILD_EFFORTS.includes(input.build_effort as BuildEffort)
       ? (input.build_effort as BuildEffort)
       : "medium",
     items,
@@ -111,9 +114,10 @@ export function catalogSummary(): string {
     `- landing: one-page website, ${catalog.packages.landing.price}`,
     `- business: website with up to ${catalog.packages.business.includedPages} pages, ${catalog.packages.business.price}`,
     `- shop: online shop incl. payments, up to ${catalog.packages.shop.includedPages} content pages, ${catalog.packages.shop.price}`,
+    `- webapp: web application with its own server and database (user accounts, uploads, feeds, likes, comments, bookings with logins, dashboards and similar), up to ${catalog.packages.webapp.includedPages} main screens, ${catalog.packages.webapp.price}. Delivered as complete source code that the customer runs on their own server.`,
     `Each additional page: ${catalog.extraPage}. Each additional language: ${catalog.extraLanguage}.`,
     `Add-ons: ${ADDON_KEYS.map((k) => `${k} ${catalog.addons[k]}`).join(", ")}.`,
-    `Nordwave does not offer hosting.`,
+    `Nordwave does not offer hosting: the customer puts websites on a web host of their choice and runs web apps on their own server.`,
   ];
   return lines.join("\n");
 }

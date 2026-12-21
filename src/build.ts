@@ -14,8 +14,10 @@ const MAX_AUTO_RESTARTS = 2;
 /** The request must finish well within the queue's 15-minute limit. */
 const REQUEST_TIMEOUT_MS = 13 * 60 * 1000;
 const MAX_TOKENS = { low: 32000, medium: 48000, high: 64000 } as const;
+/** Web apps contain a server as well, so they get more room (still within the time limit). */
+const MAX_TOKENS_WEBAPP = 80000;
 
-const MAX_SITE_FILES = 40;
+const MAX_SITE_FILES = 60;
 const MAX_SITE_BYTES = 3 * 1024 * 1024;
 
 /** A built website as stored in KV. */
@@ -27,8 +29,10 @@ export interface Site {
   summary: string;
   /** Text files written by the model: path → content. */
   files: Record<string, string>;
-  /** Customer files used on the site: path → stored file. */
+  /** Customer files used on the site: path (relative to webRoot) → stored file. */
   assets: Record<string, { fileId: string; mime: string }>;
+  /** Folder with the files a browser loads: "" for websites, "public/" for web apps. */
+  webRoot?: string;
 }
 
 const siteKey = (orderId: string) => `site:${orderId}`;
@@ -102,9 +106,17 @@ Content
 - Online payments, shops, vouchers or deposits: payments run through the customer's own Stripe account. Use Stripe Payment Links: buttons that link to a placeholder URL "https://buy.stripe.com/REPLACE-ME" with an HTML comment explaining where to paste each link. Never build a card form.
 - Booking: build a clear booking request section; if the customer named a booking tool, link to it.
 
+Web apps (only when the package is "webapp")
+- Build a complete, focused first version of the app with all features from the brief: a Node.js (22 or newer) server with Express, a SQLite database (better-sqlite3), user accounts with securely hashed passwords (bcryptjs) and sessions in HTTP-only, SameSite cookies, and uploads stored on disk with type and size checks. Keep dependencies to these and other very widely used packages.
+- Layout: everything the browser loads goes in "public/" (start page "public/index.html"); server code in "server/"; plus "package.json" (with a start script), "env.example" with all settings, and "README.md" with exact setup steps for a beginner: install Node.js, npm install, settings, start, keep it running (e.g. pm2 or systemd), HTTPS with a reverse proxy, backups.
+- Security: validate all input on the server, escape all user content when displaying it, check permissions on every action, limit login attempts and uploads, never trust the browser.
+- Apps with user content (posts, comments, uploads): include a report button on content and a simple moderation page for admins (hide or delete reported content), plus pages for terms of use, imprint and privacy with clearly marked placeholders.
+- Preview: the preview shows only "public/" and has no server. The front-end must detect that the API is not reachable and then switch to a demo mode with realistic sample data kept in memory, so every screen can be clicked through (log in, post, like, comment, ...). Show a small "Demo mode" note in that case. Asset paths of customer files are relative to "public/".
+
 Quality
 - Valid, tidy, commented where helpful. No console errors. No unused files.
-- Every internal link and every asset path must exist.`;
+- Every internal link and every asset path must exist.
+- The preview runs in a sandbox where localStorage, sessionStorage and cookies may throw errors: wrap every use in try/catch so the page keeps working.`;
 
 const OUTPUT_SCHEMA = {
   type: "object",
@@ -215,9 +227,13 @@ async function buildRequestContent(
 
 // ---------- Checking the result ----------
 
-const PATH_PATTERN = /^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(html|css|js|svg|json|txt|xml|webmanifest)$/;
+const PATH_PATTERN = /^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(html|css|js|mjs|cjs|svg|json|txt|xml|webmanifest|md|sql|yml|yaml|example)$/;
 
-function checkedFiles(output: unknown, assets: Map<string, StoredFile>): { files: Record<string, string>; summary: string } {
+function checkedFiles(
+  output: unknown,
+  assets: Map<string, StoredFile>,
+  webRoot: string,
+): { files: Record<string, string>; summary: string } {
   const data = output as { files?: { path?: unknown; content?: unknown }[]; summary?: unknown };
   if (!Array.isArray(data?.files)) throw new Error("No files in the output");
   const files: Record<string, string> = {};
@@ -225,11 +241,11 @@ function checkedFiles(output: unknown, assets: Map<string, StoredFile>): { files
   for (const file of data.files) {
     if (typeof file.path !== "string" || typeof file.content !== "string") continue;
     const path = file.path.replace(/^\.?\//, "").toLowerCase();
-    if (!PATH_PATTERN.test(path) || path.includes("..") || assets.has(path)) continue;
+    if (!PATH_PATTERN.test(path) || path.includes("..") || (path.startsWith(webRoot) && assets.has(path.slice(webRoot.length)))) continue;
     bytes += file.content.length;
     files[path] = file.content;
   }
-  if (!files["index.html"]) throw new Error("The output has no index.html");
+  if (!files[`${webRoot}index.html`]) throw new Error(`The output has no ${webRoot}index.html`);
   if (Object.keys(files).length > MAX_SITE_FILES || bytes > MAX_SITE_BYTES) throw new Error("The output is too large");
   return { files, summary: typeof data.summary === "string" ? data.summary : "" };
 }
@@ -262,12 +278,14 @@ async function runBuild(env: Env, job: BuildJob): Promise<"done" | "skip" | "wai
   const assets = assetPaths(session.files ?? []);
   const previous = order.build.changes ? await loadSite(env, order.id) : null;
   const effort = order.quote.buildEffort ?? "medium";
+  const isWebApp = order.quote.package === "webapp";
+  const webRoot = isWebApp ? "public/" : "";
   const client = createClient(env);
 
   const response = await client.beta.messages.create(
     {
       model: env.MODEL || "claude-sonnet-5-5",
-      max_tokens: MAX_TOKENS[effort],
+      max_tokens: isWebApp ? MAX_TOKENS_WEBAPP : MAX_TOKENS[effort],
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort, format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
@@ -284,7 +302,7 @@ async function runBuild(env: Env, job: BuildJob): Promise<"done" | "skip" | "wai
     .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
     .map((block) => block.text)
     .join("");
-  const { files, summary } = checkedFiles(JSON.parse(text), assets);
+  const { files, summary } = checkedFiles(JSON.parse(text), assets, webRoot);
 
   const site: Site = {
     orderId: order.id,
@@ -294,6 +312,7 @@ async function runBuild(env: Env, job: BuildJob): Promise<"done" | "skip" | "wai
     summary,
     files,
     assets: Object.fromEntries([...assets].map(([path, file]) => [path, { fileId: file.id, mime: file.mime }])),
+    webRoot,
   };
   await env.NORDWAVE_KV.put(siteKey(order.id), JSON.stringify(site));
 
@@ -379,7 +398,9 @@ export async function servePreview(env: Env, url: URL): Promise<Response> {
 
   let path = decodeURIComponent(match[2].slice(1)).toLowerCase();
   if (path === "" || path.endsWith("/")) path += "index.html";
-  if (!site.files[path] && !site.assets[path] && site.files[`${path}.html`]) path += ".html";
+  // Web apps: only the browser files are shown, never the server code.
+  const root = site.webRoot ?? "";
+  if (!site.files[root + path] && !site.assets[path] && site.files[`${root}${path}.html`]) path += ".html";
 
   const asset = site.assets[path];
   if (asset) {
@@ -388,7 +409,7 @@ export async function servePreview(env: Env, url: URL): Promise<Response> {
     return new Response(stored.value, { headers: { ...PREVIEW_HEADERS, "content-type": asset.mime } });
   }
 
-  const content = site.files[path];
+  const content = site.files[root + path];
   if (content === undefined) return new Response("Not found", { status: 404, headers: PREVIEW_HEADERS });
   const ext = path.split(".").pop() ?? "";
   const body = ext === "html" ? withWatermark(content) : content;

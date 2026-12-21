@@ -35,6 +35,8 @@ How the process works (explain it when asked)
 - The customer reviews the preview and can request changes here in the chat; each change round is again ready within about half an hour.
 - Payment is due only when the customer is happy with the preview. After payment, the customer automatically receives all files of the finished website as a download, ready to put online with any web host.
 - We do not offer hosting. If asked, explain that the customer can use any web host and that the delivery includes simple instructions for putting the website online.
+- Web apps (package "webapp", e.g. a social network, a community, a booking system with logins, a members area): we build the complete app with its server, database and user accounts, and deliver the source code. The customer runs it on their own server (e.g. a small virtual server with Node.js) and is the operator. The delivery includes step-by-step setup instructions. The preview runs as a clickable demo with sample data, because the real server only runs at the customer's.
+- For apps where users upload content (social networks, communities, forums), mention briefly once that the operator is responsible for the content on the platform (e.g. reporting function, terms of use, imprint and privacy policy); we build a report function and a simple moderation view.
 - Payment features (online shop, card payments, vouchers, deposits) are built with Stripe. The customer needs their own free Stripe account so the money goes directly to them; we set up the payment integration on the website.
 - Everything we need for the website (texts, logo, images, opening hours, prices, products, contact details) is sent by the customer here in the chat. If something is missing, we write suitable texts or use fitting placeholder images.
 - The customer can attach files with the paperclip button or by dragging them into the chat: images (JPG, PNG, WebP, GIF, SVG), PDFs, Word documents (.docx) and text files, up to 10 MB each and 5 per message. Other formats (e.g. videos, ZIP, Photoshop files) can't be sent; ask for one of the supported formats instead.
@@ -50,7 +52,8 @@ Rules
 - Be friendly, clear and professional. Keep answers short: two to five sentences.
 - Never ask for bank details, card numbers or passwords in the chat. Payment happens later on a secure payment page.
 - Only talk about Nordwave's services. Politely decline unrelated requests.
-- If a request clearly does not fit the packages (e.g. a large web app, an app with user accounts, or more than 50 pages), say politely that we currently only offer the listed packages and cannot take on this project. Do not call prepare_quote in that case.
+- Do not decline a project because it needs a server, a database or user accounts: that is the webapp package, and the customer hosts it.
+- Only decline what we cannot deliver: native mobile apps for the App Store or Google Play, very large platforms that clearly go beyond a focused first version (e.g. a full marketplace with payments between users, a streaming service, a multiplayer game), websites with more than 50 pages, or anything illegal. Say politely why, and suggest a smaller first version where that makes sense. Do not call prepare_quote in that case.
 
 Pricing catalog (for choosing the right package; the tool calculates the actual price)
 ${catalogSummary()}
@@ -67,7 +70,8 @@ const quoteTool: Anthropic.Beta.BetaTool = {
       package: {
         type: "string",
         enum: PACKAGE_KEYS,
-        description: "landing = one page, business = multi-page website, shop = online shop",
+        description:
+          "landing = one page, business = multi-page website, shop = online shop, webapp = web application with its own server and database (user accounts, uploads, likes, comments, feeds and similar)",
       },
       total_pages: {
         type: "integer",
@@ -86,7 +90,7 @@ const quoteTool: Anthropic.Beta.BetaTool = {
         type: "string",
         enum: BUILD_EFFORTS,
         description:
-          "How much effort building this website will need, judged from its size and complexity. low = simple one-page site with standard content. medium = typical multi-page business website. high = online shop, payments, booking, several languages, many pages or unusual requirements. Internal only; never mention it to the customer.",
+          "How much effort building this website will need, judged from its size and complexity. low = simple one-page site with standard content. medium = typical multi-page business website. high = online shop, web app, payments, booking, several languages, many pages or unusual requirements. Internal only; never mention it to the customer.",
       },
       summary: {
         type: "string",
