@@ -1,9 +1,18 @@
 {
   "currency": "EUR",
   "packages": {
-    "landing": { "price": 490, "includedPages": 1 },
-    "business": { "price": 1290, "includedPages": 5 },
-    "shop": { "price": 2490, "includedPages": 5 }
+    "landing": {
+      "price": 490,
+      "includedPages": 1
+    },
+    "business": {
+      "price": 1290,
+      "includedPages": 5
+    },
+    "shop": {
+      "price": 2490,
+      "includedPages": 5
+    }
   },
   "extraPage": 120,
   "extraLanguage": 150,
@@ -15,6 +24,5 @@
     "seo": 190,
     "logo": 190,
     "copywriting": 290
-  },
-  "hostingPerMonth": 19
+  }
 }

@@ -115,8 +115,12 @@ Die Werte stehen oben in `src/index.ts`.
 
 ## Nächste Ausbaustufe (noch nicht enthalten)
 
-1. Automatische Erstellung der Website aus dem Projekt-Briefing
-2. Vorschau-Link mit Wasserzeichen, gehostet auf dem eigenen Server
-3. Zahlung über Stripe Checkout; nach erfolgreicher Zahlung automatische Auslieferung
-4. E-Mail-Benachrichtigungen an Kunden und an dich
-5. Admin-Oberfläche statt `curl`-Befehlen
+Ziel: Die KI erledigt alles selbst, ohne dass du eingreifen musst. Kein Hosting, der Kunde bekommt die fertigen Dateien.
+
+1. Automatische Erstellung der Website aus dem Briefing und den Inhalten, die der Kunde im Chat schickt (Aufwand low/medium/high wie im Angebot festgelegt)
+2. Vorschau-Link mit Wasserzeichen (nicht herunterladbar)
+3. Änderungswünsche im Chat → KI baut sie ein → neue Vorschau
+4. Freigabe → Zahlung an Nordwave über Stripe Checkout
+5. Nach erfolgreicher Zahlung automatisch: Download-Link (ZIP) mit Anleitung zum Online-Stellen
+6. Zahlungsfunktionen in Kunden-Websites über das eigene Stripe-Konto des Kunden
+7. E-Mail-Benachrichtigungen an den Kunden

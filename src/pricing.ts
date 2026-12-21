@@ -29,7 +29,6 @@ export interface Quote {
   buildEffort: BuildEffort;
   items: QuoteItem[];
   oneTimeTotal: number;
-  hostingPerMonth: number;
   currency: string;
 }
 
@@ -100,7 +99,6 @@ export function buildQuote(input: QuoteInput): Quote {
       : "medium",
     items,
     oneTimeTotal: items.reduce((sum, item) => sum + item.total, 0),
-    hostingPerMonth: catalog.hostingPerMonth,
     currency: catalog.currency,
   };
 }
@@ -115,7 +113,7 @@ export function catalogSummary(): string {
     `- shop: online shop incl. payments, up to ${catalog.packages.shop.includedPages} content pages, ${catalog.packages.shop.price}`,
     `Each additional page: ${catalog.extraPage}. Each additional language: ${catalog.extraLanguage}.`,
     `Add-ons: ${ADDON_KEYS.map((k) => `${k} ${catalog.addons[k]}`).join(", ")}.`,
-    `Optional hosting and care: ${catalog.hostingPerMonth} per month.`,
+    `Nordwave does not offer hosting.`,
   ];
   return lines.join("\n");
 }

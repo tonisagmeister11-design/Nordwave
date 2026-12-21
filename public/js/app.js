@@ -138,7 +138,6 @@
     const rows = ADDON_ORDER.filter((key) => key in p.addons).map((key) => [NW.t(`addon.${key}`), NW.money(p.addons[key])]);
     rows.push([NW.t("addon.extra_page"), NW.money(p.extraPage)]);
     rows.push([NW.t("addon.extra_language"), NW.money(p.extraLanguage)]);
-    rows.push([NW.t("addon.hosting"), `${NW.money(p.hostingPerMonth)} ${NW.t("pricing.perMonth")}`]);
 
     const list = document.getElementById("addon-list");
     list.replaceChildren(

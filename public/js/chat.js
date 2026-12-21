@@ -129,7 +129,6 @@
       h("h4", {}, NW.t("quote.title")),
       h("ul", { class: "quote-items" }, items),
       h("div", { class: "quote-total" }, h("span", {}, NW.t("quote.total")), h("strong", {}, NW.money(quote.oneTimeTotal, quote.currency))),
-      h("p", { class: "quote-hint" }, `${NW.t("quote.hosting")}: ${NW.money(quote.hostingPerMonth, quote.currency)} ${NW.t("pricing.perMonth")}`),
       h("p", { class: "quote-hint" }, NW.t("quote.payLater")),
       h(
         "button",
