@@ -36,10 +36,23 @@ export interface Order {
   previewUrl?: string;
 }
 
+export interface StoredFile {
+  id: string;
+  name: string;
+  kind: "image" | "pdf" | "docx" | "text" | "svg";
+  mime: string;
+  size: number;
+  at: number;
+  /** File id with the Claude API, for images and PDFs. */
+  apiFileId?: string;
+}
+
 export interface TranscriptEntry {
   role: "user" | "assistant";
   text: string;
   at: number;
+  /** Ids of files attached to this message. */
+  files?: string[];
 }
 
 export interface Session {
@@ -52,6 +65,8 @@ export interface Session {
   history: Anthropic.Beta.BetaMessageParam[];
   /** Plain text messages shown in the chat window. */
   transcript: TranscriptEntry[];
+  /** Files the customer sent; the originals are stored in KV. */
+  files?: StoredFile[];
   quote?: Quote;
   order?: { id: string; status: OrderStatus; previewUrl?: string };
 }

@@ -1,5 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { LANGUAGE_NAMES, runAssistantTurn } from "./assistant";
+import { LANGUAGE_NAMES, createClient, runAssistantTurn } from "./assistant";
+import {
+  FILE_TTL_SECONDS,
+  FileError,
+  MAX_FILES_PER_SESSION,
+  MAX_MESSAGE_BYTES,
+  attachmentNote,
+  readStoredFile,
+  storeAndDescribe,
+  validateUploads,
+  type IncomingFile,
+} from "./files";
 import type { Quote } from "./pricing";
 import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
@@ -8,6 +19,9 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 90;
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 40;
 const MAX_MESSAGES_PER_IP_PER_HOUR = 60;
+const MAX_FILES_PER_IP_PER_HOUR = 40;
+/** Older conversations are closed so that they never point to expired files. */
+const MAX_SESSION_AGE_MS = (FILE_TTL_SECONDS - 60 * 60 * 24 * 7) * 1000;
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -60,53 +74,134 @@ function publicQuote(quote: Quote) {
 function publicSession(session: Session) {
   return {
     sessionId: session.id,
-    messages: session.transcript.map(({ role, text }) => ({ role, text })),
+    messages: session.transcript.map(({ role, text, files }) => ({
+      role,
+      text,
+      ...(files?.length
+        ? {
+            files: files
+              .map((id) => session.files?.find((f) => f.id === id))
+              .filter((f) => f !== undefined)
+              .map(({ id, name, kind, mime, size }) => ({ id, name, kind, mime, size })),
+          }
+        : {}),
+    })),
     quote: session.quote ? publicQuote(session.quote) : null,
     order: session.order ?? null,
   };
 }
 
-/** Rough per-IP limit to protect the API budget. */
-async function rateLimited(env: Env, request: Request): Promise<boolean> {
+/** Rough per-IP limits to protect the API budget. */
+async function rateLimited(env: Env, request: Request, files: number): Promise<boolean> {
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
   const hour = Math.floor(Date.now() / 3_600_000);
-  const key = `rl:${ip}:${hour}`;
-  const count = Number((await env.NORDWAVE_KV.get(key)) ?? 0) + 1;
-  await env.NORDWAVE_KV.put(key, String(count), { expirationTtl: 3700 });
-  return count > MAX_MESSAGES_PER_IP_PER_HOUR;
+  const bump = async (key: string, amount: number) => {
+    const count = Number((await env.NORDWAVE_KV.get(key)) ?? 0) + amount;
+    await env.NORDWAVE_KV.put(key, String(count), { expirationTtl: 3700 });
+    return count;
+  };
+  const messages = await bump(`rl:${ip}:${hour}`, 1);
+  const uploads = files > 0 ? await bump(`rlf:${ip}:${hour}`, files) : 0;
+  return messages > MAX_MESSAGES_PER_IP_PER_HOUR || uploads > MAX_FILES_PER_IP_PER_HOUR;
+}
+
+interface ChatInput {
+  message: string;
+  sessionId: unknown;
+  lang: unknown;
+  uploads: File[];
+}
+
+/** Reads a chat request: JSON for text only, multipart form data when files are attached. */
+async function readChatInput(request: Request): Promise<ChatInput | null> {
+  const type = request.headers.get("content-type") ?? "";
+  if (type.startsWith("multipart/form-data")) {
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_MESSAGE_BYTES + 1_000_000) {
+      throw new FileError("file_too_large");
+    }
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return null;
+    }
+    const field = (name: string) => {
+      const value = form.get(name);
+      return typeof value === "string" ? value : undefined;
+    };
+    return {
+      message: (field("message") ?? "").trim(),
+      sessionId: field("sessionId"),
+      lang: field("lang"),
+      uploads: form.getAll("files").filter((value): value is File => typeof value !== "string"),
+    };
+  }
+  const body = await readJson(request);
+  if (!body) return null;
+  return {
+    message: typeof body.message === "string" ? body.message.trim() : "",
+    sessionId: body.sessionId,
+    lang: body.lang,
+    uploads: [],
+  };
 }
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
   if (!env.ANTHROPIC_API_KEY) return error("chat_not_configured", 503);
 
-  const body = await readJson(request);
-  const message = typeof body?.message === "string" ? body.message.trim() : "";
-  if (!message) return error("empty_message", 400);
+  let input: ChatInput | null;
+  let incoming: IncomingFile[];
+  try {
+    input = await readChatInput(request);
+    if (!input) return error("bad_request", 400);
+    incoming = await validateUploads(input.uploads);
+  } catch (err) {
+    if (err instanceof FileError) return error(err.message, 400);
+    throw err;
+  }
+  const { message } = input;
+  if (!message && incoming.length === 0) return error("empty_message", 400);
   if (message.length > MAX_MESSAGE_LENGTH) return error("message_too_long", 400);
-  if (await rateLimited(env, request)) return error("rate_limited", 429);
+  if (await rateLimited(env, request, incoming.length)) return error("rate_limited", 429);
 
-  let session = isUuid(body?.sessionId) ? await loadSession(env, body.sessionId) : null;
+  let session = isUuid(input.sessionId) ? await loadSession(env, input.sessionId) : null;
   if (!session) {
     session = {
       id: crypto.randomUUID(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      lang: normalizeLang(body?.lang),
+      lang: normalizeLang(input.lang),
       userTurns: 0,
       history: [],
       transcript: [],
     };
   }
-  session.lang = normalizeLang(body?.lang ?? session.lang);
+  session.lang = normalizeLang(input.lang ?? session.lang);
   if (session.userTurns >= MAX_USER_TURNS) return error("conversation_limit", 429);
+  if (Date.now() - session.createdAt > MAX_SESSION_AGE_MS) return error("conversation_limit", 429);
+  if ((session.files?.length ?? 0) + incoming.length > MAX_FILES_PER_SESSION) return error("session_file_limit", 400);
 
   try {
-    const result = await runAssistantTurn(env, session, message);
+    const client = createClient(env);
+    let content: string | Anthropic.Beta.BetaContentBlockParam[] = message;
+    if (incoming.length > 0) {
+      const fileBlocks = await storeAndDescribe(env, client, session.id, incoming);
+      const note = attachmentNote(incoming.map((f) => f.meta));
+      content = [...fileBlocks, { type: "text", text: message ? `${note}\n\n${message}` : note }];
+    }
+
+    const result = await runAssistantTurn(client, env, session, content);
     if (!result.text && !result.quote) {
       return json({ ...publicSession(session), reply: null, error: "no_reply" });
     }
     session.userTurns += 1;
-    session.transcript.push({ role: "user", text: message, at: Date.now() });
+    if (incoming.length > 0) session.files = [...(session.files ?? []), ...incoming.map((f) => f.meta)];
+    session.transcript.push({
+      role: "user",
+      text: message,
+      at: Date.now(),
+      ...(incoming.length > 0 ? { files: incoming.map((f) => f.meta.id) } : {}),
+    });
     if (result.text) session.transcript.push({ role: "assistant", text: result.text, at: Date.now() });
     if (result.quote) session.quote = result.quote;
     await saveSession(env, session);
@@ -120,6 +215,29 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     console.error("Chat error", err);
     return error("assistant_unavailable", 502);
   }
+}
+
+/** Serves a stored file. The session id acts as the key, as for /api/session. */
+async function serveFile(env: Env, sessionId: string, fileId: string, download: boolean): Promise<Response> {
+  const { value, metadata } = await readStoredFile(env, sessionId, fileId);
+  if (!value || !metadata) return error("not_found", 404);
+  const inline = !download && /^(image\/(jpeg|png|gif|webp|svg\+xml)|application\/pdf)$/.test(metadata.mime);
+  return new Response(value, {
+    headers: {
+      "content-type": metadata.mime,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(metadata.name)}`,
+      "cache-control": "private, max-age=86400",
+      "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+async function handleGetFile(url: URL, env: Env): Promise<Response> {
+  const sessionId = url.searchParams.get("session");
+  const fileId = url.searchParams.get("id");
+  if (!isUuid(sessionId) || !isUuid(fileId)) return error("not_found", 404);
+  return serveFile(env, sessionId, fileId, false);
 }
 
 async function handleGetSession(url: URL, env: Env): Promise<Response> {
@@ -182,13 +300,16 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
     return json({ orders: orders.filter(Boolean).sort((a, b) => b!.createdAt - a!.createdAt) });
   }
 
+  const file = url.pathname.match(/^\/api\/admin\/files\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i);
+  if (file && request.method === "GET") return serveFile(env, file[1], file[2], true);
+
   const match = url.pathname.match(/^\/api\/admin\/orders\/([0-9a-f-]{36})$/i);
   if (match) {
     const order = await env.NORDWAVE_KV.get<Order>(`order:${match[1]}`, "json");
     if (!order) return error("not_found", 404);
     if (request.method === "GET") {
       const session = await loadSession(env, order.sessionId);
-      return json({ order, transcript: session?.transcript ?? [] });
+      return json({ order, transcript: session?.transcript ?? [], files: session?.files ?? [] });
     }
     if (request.method === "POST") {
       const body = await readJson(request);
@@ -220,6 +341,7 @@ export default {
 
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
     if (url.pathname === "/api/session" && request.method === "GET") return handleGetSession(url, env);
+    if (url.pathname === "/api/file" && request.method === "GET") return handleGetFile(url, env);
     if (url.pathname === "/api/order" && request.method === "POST") return handleCreateOrder(request, env);
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, url, env);
     return error("not_found", 404);

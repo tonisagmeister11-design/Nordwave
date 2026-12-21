@@ -1553,8 +1553,8 @@ body.chat-open .chat {
 .chat-form {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 6px 6px 6px 16px;
+  gap: 4px;
+  padding: 6px;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid var(--line-strong);
   border-radius: 22px;
@@ -1923,4 +1923,200 @@ body.chat-open .chat {
 
 .icon-btn[hidden] {
   display: none;
+}
+
+/* ---------- Attachments ---------- */
+
+.attach-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-soft);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.attach-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.attach-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.attach-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.chat-form textarea {
+  padding-left: 2px;
+}
+
+.chat-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chat-files[hidden] {
+  display: none;
+}
+
+.file-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  padding: 6px 34px 6px 6px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  animation: msg-in 0.35s var(--ease);
+}
+
+.file-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-soft);
+}
+
+.file-thumb svg {
+  width: 20px;
+  height: 20px;
+}
+
+.file-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.file-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-size {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.file-remove {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.file-remove:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.file-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.msg-files {
+  align-self: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  max-width: 78%;
+  margin-bottom: -6px;
+  animation: msg-in 0.45s var(--ease);
+}
+
+.msg-files .msg-image {
+  display: block;
+  width: 168px;
+  height: 128px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.msg-files a.file-chip {
+  padding-right: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.msg-files a.file-chip:hover {
+  border-color: var(--line-strong);
+}
+
+.chat-drop {
+  position: absolute;
+  inset: 12px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgba(120, 170, 255, 0.55);
+  border-radius: 28px;
+  background: rgba(6, 12, 26, 0.94);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.chat-drop > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.chat-drop svg {
+  width: 34px;
+  height: 34px;
+  color: var(--teal);
+}
+
+.chat.is-dragging .chat-drop {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .msg-files {
+    max-width: 88%;
+  }
+
+  .msg-files .msg-image {
+    width: 132px;
+    height: 104px;
+  }
 }

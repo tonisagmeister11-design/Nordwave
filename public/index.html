@@ -37,6 +37,8 @@
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></symbol>
       <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></g></symbol>
+      <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5l-7.6 7.6a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z M14 3.5V8h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></symbol>
       <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></symbol>
@@ -335,8 +337,14 @@
         <button class="icon-btn" id="chat-close" data-i18n-attr="aria-label:chat.close,title:chat.close"><svg><use href="#i-close" /></svg></button>
       </div>
       <div class="chat-body" id="chat-body" aria-live="polite"></div>
+      <div class="chat-drop" id="chat-drop" aria-hidden="true">
+        <div><svg><use href="#i-clip" /></svg><span data-i18n="chat.drop">Drop files here</span></div>
+      </div>
       <div class="chat-foot" id="chat-foot">
+        <div class="chat-files" id="chat-files" hidden></div>
         <form class="chat-form" id="chat-form">
+          <button class="attach-btn" id="chat-attach" type="button" data-i18n-attr="aria-label:chat.attach,title:chat.attach"><svg><use href="#i-clip" /></svg></button>
+          <input type="file" id="chat-file-input" multiple hidden accept=".jpg,.jpeg,.png,.webp,.gif,.svg,.pdf,.docx,.txt,.md,.csv,image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf" />
           <textarea id="chat-input" rows="1" maxlength="2000" data-i18n-attr="placeholder:chat.placeholder,aria-label:chat.placeholder"></textarea>
           <button class="send-btn" id="chat-send" type="submit" disabled data-i18n-attr="aria-label:chat.send"><svg><use href="#i-send" /></svg></button>
         </form>

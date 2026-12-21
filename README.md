@@ -7,6 +7,7 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - Projektchat über den ganzen Bildschirm. Beim ersten Öffnen erscheint einmalig der Hinweis „Dieser Chat läuft mit KI“ zum Akzeptieren; danach wird er nicht mehr angezeigt. Das KI-Modell wird nicht genannt.
 - Die KI antwortet mit einer kurzen, natürlichen Wartezeit (ca. 3–10 Sekunden, einstellbar in `public/js/chat.js`, Funktion `replyDelay`)
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
+- Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden 90 Tage gespeichert und sind für den Bau der Website abrufbar.
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
 ![Startseite](docs/vorschau-startseite.png)
@@ -80,6 +81,12 @@ Eine Bestellung mit Chatverlauf ansehen:
 curl https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
 ```
 
+Die Antwort enthält auch die Liste der Dateien (`files`), die der Kunde geschickt hat. Eine Datei herunterladen:
+
+```bash
+curl -OJ https://DEINE-DOMAIN/api/admin/files/SESSION-ID/DATEI-ID -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
+```
+
 Status ändern (der Kunde sieht ihn im Chat), z. B. Vorschau ist fertig:
 
 ```bash
@@ -109,12 +116,14 @@ Die Seite liefert automatisch `/robots.txt` und `/sitemap.xml`. Außerdem:
 - max. 2000 Zeichen pro Nachricht
 - max. 40 Nachrichten pro Gespräch
 - max. 60 Nachrichten pro Stunde und IP-Adresse
+- max. 40 hochgeladene Dateien pro Stunde und IP-Adresse
+- Gespräche laufen nach 83 Tagen ab, damit sie nie auf bereits gelöschte Dateien verweisen
 
 Die Werte stehen oben in `src/index.ts`.
 
 ## Vor dem Livegang
 
-- [ ] Impressum, Datenschutzerklärung und AGB mit echten Daten füllen (am besten rechtlich prüfen lassen)
+- [ ] Impressum, Datenschutzerklärung und AGB mit echten Daten füllen (am besten rechtlich prüfen lassen). In der Datenschutzerklärung auch erwähnen, dass hochgeladene Dateien gespeichert und von der KI verarbeitet werden (90 Tage).
 - [ ] Preise in `public/pricing.json` prüfen
 - [ ] Gewerbe anmelden
 
