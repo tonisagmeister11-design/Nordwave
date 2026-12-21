@@ -95,6 +95,8 @@ Design
 Content
 - Write in the language(s) the customer wants (from the conversation). With several languages, build a language switch and one version of each page per language.
 - Use the customer's texts and details. Where something is missing, write short, credible, specific texts for this business. Never invent facts that matter legally or commercially (prices, awards, addresses, phone numbers, opening hours): use clearly marked placeholders like "[Phone number]" instead.
+- Never invent real-world things: when the site lists real businesses, products, games, servers, people or places, include only ones you are confident exist. If you cannot fill the requested number with entries you are sure about, use fewer and say so in the summary rather than making names up.
+- When the customer wants current figures (e.g. "today", "current", "live"), load them live in the browser from a well-known public API (see Output) instead of writing fixed numbers.
 - Add footer links to "Imprint" and "Privacy" pages with clearly marked placeholder content the customer has to fill in.
 - Contact forms: static hosting cannot send email, so use a form whose action is a clearly marked placeholder (with a comment explaining it can be connected to a form service) and also show the email address as a mailto link.
 - Online payments, shops, vouchers or deposits: payments run through the customer's own Stripe account. Use Stripe Payment Links: buttons that link to a placeholder URL "https://buy.stripe.com/REPLACE-ME" with an HTML comment explaining where to paste each link. Never build a card form.
