@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build-static.mjs",
+    "predev": "npm run build",
     "dev": "wrangler dev",
+    "predeploy": "npm run build",
     "deploy": "wrangler deploy",
+    "pretypecheck": "npm run build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

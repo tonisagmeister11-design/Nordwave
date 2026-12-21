@@ -512,7 +512,7 @@ h3 {
 }
 
 .hero h1 {
-  max-width: 14ch;
+  font-size: clamp(42px, 5.4vw, 76px);
   text-wrap: balance;
 }
 

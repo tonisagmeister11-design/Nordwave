@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, runAssistantTurn } from "./assistant";
 import type { Quote } from "./pricing";
+import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 90;
@@ -215,7 +216,7 @@ export default {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url.origin}/</loc></url>\n</urlset>\n`;
       return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
     }
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith("/api/")) return serveStatic(request, url);
 
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
     if (url.pathname === "/api/session" && request.method === "GET") return handleGetSession(url, env);

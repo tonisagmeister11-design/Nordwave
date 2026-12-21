@@ -2,16 +2,13 @@ name = "nordwave"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
-
-[assets]
-directory = "./public"
-binding = "ASSETS"
-not_found_handling = "404-page"
+workers_dev = true
+preview_urls = false
 
 [[kv_namespaces]]
 binding = "NORDWAVE_KV"
 # Create it with: npx wrangler kv namespace create NORDWAVE_KV
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "79bc6599a8e1470ba1a3618d6694a715"
 
 [vars]
 MODEL = "claude-sonnet-5-5"

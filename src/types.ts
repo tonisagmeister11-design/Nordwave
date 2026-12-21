@@ -2,7 +2,6 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Quote } from "./pricing";
 
 export interface Env {
-  ASSETS: Fetcher;
   NORDWAVE_KV: KVNamespace;
   /** Secret: set with `npx wrangler secret put ANTHROPIC_API_KEY`. */
   ANTHROPIC_API_KEY?: string;

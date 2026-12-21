@@ -32,19 +32,23 @@ Voraussetzungen: [Node.js](https://nodejs.org) und ein kostenloses Cloudflare-Ko
 npm install
 npx wrangler login
 
-# Speicher für Gespräche und Bestellungen anlegen.
-# Die ausgegebene id in wrangler.toml bei NORDWAVE_KV eintragen.
-npx wrangler kv namespace create NORDWAVE_KV
-
 # Geheime Schlüssel hinterlegen (werden abgefragt, nicht im Code gespeichert)
 npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put ADMIN_TOKEN      # ein langes, zufälliges Passwort für den Admin-Zugang
 
-# Online stellen
+# Online stellen (packt automatisch alle Dateien aus public/ in den Worker)
 npm run deploy
 ```
 
-Danach ist die Seite unter `https://nordwave.<dein-name>.workers.dev` erreichbar. Eine eigene Domain kannst du im Cloudflare-Dashboard verbinden.
+Live: **https://nordwave.toni-sagmeister11.workers.dev**. Eine eigene Domain kannst du im Cloudflare-Dashboard verbinden.
+
+Der Speicher für Gespräche und Bestellungen (`NORDWAVE_KV`) ist bereits angelegt und in `wrangler.toml` eingetragen.
+
+### API-Key im Dashboard eintragen (ohne Terminal)
+
+Cloudflare-Dashboard → Workers & Pages → **nordwave** → Settings → Variables and Secrets → Add:
+- `ANTHROPIC_API_KEY` (Typ: Secret): dein Claude-API-Key
+- `ADMIN_TOKEN` (Typ: Secret): ein langes, zufälliges Passwort für den Admin-Zugang
 
 ## Lokal testen
 
