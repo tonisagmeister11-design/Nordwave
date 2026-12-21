@@ -4,7 +4,8 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 
 - Englisch als Standardsprache, umschaltbar auf Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Polnisch und Türkisch (Browsersprache wird automatisch erkannt)
 - Animierter Wellen-Hintergrund (WebGL), Glas-Optik, optimiert für Handy und Desktop
-- Projektchat mit dem Hinweis „This chat runs with AI“; das KI-Modell wird nicht genannt
+- Projektchat über den ganzen Bildschirm. Beim ersten Öffnen erscheint einmalig der Hinweis „Dieser Chat läuft mit KI“ zum Akzeptieren; danach wird er nicht mehr angezeigt. Das KI-Modell wird nicht genannt.
+- Die KI antwortet mit einer kurzen, natürlichen Wartezeit (ca. 3–10 Sekunden, einstellbar in `public/js/chat.js`, Funktion `replyDelay`)
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 

@@ -3,6 +3,15 @@
 (() => {
   const NW = window.NW;
   const SESSION_KEY = "nw-session";
+  const CONSENT_KEY = "nw-ai-consent";
+
+  // Natural reply time: a few seconds, a little longer for longer answers.
+  const replyDelay = (text) => {
+    const length = (text || "").length;
+    const base = 2500 + Math.min(length * 18, 6000);
+    return base + Math.random() * 1500;
+  };
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const el = {
     chat: document.getElementById("chat"),
@@ -10,12 +19,15 @@
     form: document.getElementById("chat-form"),
     input: document.getElementById("chat-input"),
     send: document.getElementById("chat-send"),
+    foot: document.getElementById("chat-foot"),
     close: document.getElementById("chat-close"),
     reset: document.getElementById("chat-reset"),
   };
 
   const state = {
     sessionId: localStorage.getItem(SESSION_KEY),
+    consented: localStorage.getItem(CONSENT_KEY) === "1",
+    pendingPrefill: "",
     messages: [],
     quote: null,
     order: null,
@@ -229,7 +241,51 @@
   const typingNode = () =>
     h("div", { class: "typing", id: "chat-typing", role: "status", "aria-label": NW.t("chat.writing") }, h("span"), h("span"), h("span"));
 
+  const consentPanel = () =>
+    h(
+      "div",
+      { class: "consent" },
+      h("div", { class: "consent-icon", "aria-hidden": "true" }, icon("i-spark")),
+      h("h3", {}, NW.t("chat.ai")),
+      h("p", {}, NW.t("consent.text")),
+      h(
+        "p",
+        { class: "small" },
+        NW.t("chat.privacy"),
+        " ",
+        h("a", { href: "/privacy.html", target: "_blank", rel: "noopener" }, NW.t("chat.privacyLink")),
+        ".",
+      ),
+      h(
+        "div",
+        { class: "consent-actions" },
+        h("button", { class: "btn btn-ghost", type: "button", onclick: () => closeChat() }, NW.t("consent.cancel")),
+        h(
+          "button",
+          {
+            class: "btn btn-primary",
+            type: "button",
+            onclick: () => {
+              state.consented = true;
+              localStorage.setItem(CONSENT_KEY, "1");
+              render();
+              applyPrefill();
+              el.input.focus();
+            },
+          },
+          NW.t("consent.accept"),
+        ),
+      ),
+    );
+
   function render() {
+    el.foot.hidden = !state.consented;
+    el.reset.hidden = !state.consented;
+    el.body.classList.toggle("is-consent", !state.consented);
+    if (!state.consented) {
+      el.body.replaceChildren(consentPanel());
+      return;
+    }
     const nodes = [messageNode("assistant", NW.t("chat.welcome"))];
     for (const m of state.messages) nodes.push(messageNode(m.role, m.text));
     if (state.order) nodes.push(statusCard(state.order));
@@ -293,6 +349,7 @@
   const sendMessage = async (text) => {
     if (state.sending || !text) return;
     state.sending = true;
+    const started = performance.now();
     state.messages = [...state.messages, { role: "user", text }];
     el.input.value = "";
     autoResize();
@@ -305,6 +362,8 @@
         body: JSON.stringify({ sessionId: state.sessionId, message: text, lang: NW.lang }),
       });
       if (data.error) throw new Error(data.error);
+      const wait = replyDelay(data.reply) - (performance.now() - started);
+      if (wait > 0) await sleep(wait);
       if (data.newQuote) state.showOrderForm = false;
       applySession(data);
       state.sending = false;
@@ -340,19 +399,29 @@
 
   // ---------- Open / close ----------
 
+  function applyPrefill() {
+    if (state.pendingPrefill && !el.input.value && state.messages.length === 0) {
+      el.input.value = NW.t(`prefill.${state.pendingPrefill}`);
+      autoResize();
+      updateSendButton();
+    }
+    state.pendingPrefill = "";
+  }
+
   const openChat = (prefillKey) => {
     document.body.classList.add("chat-open");
+    state.pendingPrefill = prefillKey || "";
     loadSession().then(() => {
-      if (prefillKey && !el.input.value && state.messages.length === 0) {
-        el.input.value = NW.t(`prefill.${prefillKey}`);
-        autoResize();
-        updateSendButton();
-      }
+      render();
+      if (!state.consented) return;
+      applyPrefill();
       if (window.matchMedia("(pointer: fine)").matches) el.input.focus();
     });
   };
 
-  const closeChat = () => document.body.classList.remove("chat-open");
+  function closeChat() {
+    document.body.classList.remove("chat-open");
+  }
 
   document.querySelectorAll("[data-open-chat]").forEach((button) => {
     button.addEventListener("click", () => openChat(button.dataset.openChat || ""));

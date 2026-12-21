@@ -325,23 +325,21 @@
       <span class="dot" aria-hidden="true"></span>
     </button>
 
-    <div class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chat-title">
+    <div class="chat" id="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title">
       <div class="chat-head">
         <div class="chat-avatar" aria-hidden="true"><svg><use href="#i-logo" /></svg></div>
         <div class="chat-title">
           <strong id="chat-title"><span class="chat-brand">Nordwave · </span><span data-i18n="chat.title">Project assistant</span></strong>
-          <span class="ai-tag"><svg><use href="#i-spark" /></svg><span data-i18n="chat.ai">This chat runs with AI</span></span>
         </div>
         <button class="icon-btn" id="chat-reset" data-i18n-attr="aria-label:chat.new,title:chat.new"><svg><use href="#i-refresh" /></svg></button>
         <button class="icon-btn" id="chat-close" data-i18n-attr="aria-label:chat.close,title:chat.close"><svg><use href="#i-close" /></svg></button>
       </div>
       <div class="chat-body" id="chat-body" aria-live="polite"></div>
-      <div class="chat-foot">
+      <div class="chat-foot" id="chat-foot">
         <form class="chat-form" id="chat-form">
           <textarea id="chat-input" rows="1" maxlength="2000" data-i18n-attr="placeholder:chat.placeholder,aria-label:chat.placeholder"></textarea>
           <button class="send-btn" id="chat-send" type="submit" disabled data-i18n-attr="aria-label:chat.send"><svg><use href="#i-send" /></svg></button>
         </form>
-        <p class="chat-privacy"><span data-i18n="chat.privacy">By using the chat you agree to our</span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="chat.privacyLink">privacy policy</a>.</p>
       </div>
     </div>
 
