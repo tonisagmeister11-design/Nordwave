@@ -11,13 +11,13 @@ export interface Env {
   ADMIN_TOKEN?: string;
   MODEL?: string;
   CHAT_EFFORT?: string;
-  /** Queue for website builds (runs in the background, up to 15 minutes). */
-  BUILD_QUEUE: Queue<BuildJob>;
+  /** Website builds run as Workflows: each order on its own, with automatic retries. */
+  BUILD_WORKFLOW: Workflow<BuildJob>;
 }
 
 export interface BuildJob {
   orderId: string;
-  /** Increases with every build of the same order, so old jobs can be skipped. */
+  /** Increases with every build of the same order, so old builds can be skipped. */
   revision: number;
 }
 
@@ -30,8 +30,18 @@ export interface BuildState {
   /** Change request of the customer for this revision (empty for the first build). */
   changes?: string;
   error?: string;
-  /** How often a stuck or failed build was started again automatically. */
+  /** Builds from before the Workflows counted their restarts here. */
   autoRestarts?: number;
+  /** Id of the Workflow instance that runs this build, and its attempt number. */
+  instanceId?: string;
+  attempt?: number;
+  launchedAt?: number;
+  /** Set while the build waits for the Claude API (credit, api_key, rate_limit, api_unavailable, retry). */
+  waiting?: string;
+  /** The build stopped for good (Claude declined the project). Only an admin restart continues. */
+  permanent?: boolean;
+  /** Set by the admin: the build is not started automatically. */
+  hold?: boolean;
 }
 
 export type OrderStatus = "in_progress" | "preview_ready" | "awaiting_payment" | "delivered" | "cancelled";

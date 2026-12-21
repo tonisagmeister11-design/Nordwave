@@ -125,6 +125,8 @@ const changesTool: Anthropic.Beta.BetaTool = {
 export interface OrderContext {
   status: string;
   building: boolean;
+  /** The build stopped for good: the website cannot be built automatically. */
+  stopped?: boolean;
   previewSummary?: string;
   revisionsLeft: number;
 }
@@ -144,6 +146,10 @@ function dynamicInstructions(session: Session, order?: OrderContext): string {
     if (order.status === "preview_ready") {
       parts.push(
         `The preview of their website is ready; the customer sees a button "Open preview" in the chat. It contains: ${order.previewSummary || "the website as discussed"}. Ask what they think. If they want changes, make sure you understand them, then call request_website_changes once with all changes. Change rounds left: ${order.revisionsLeft}. When they are happy with the preview, thank them and tell them that we will send the payment link by email.`,
+      );
+    } else if (order.stopped) {
+      parts.push(
+        `We could not build this website in the form that was ordered. Be honest with the customer: say that we cannot build this project as ordered, that they will not be charged, and that we will get back to them by email. Do not make up reasons and do not promise a date.`,
       );
     } else if (order.building) {
       parts.push(

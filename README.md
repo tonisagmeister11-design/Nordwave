@@ -12,7 +12,8 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - **Automatischer Website-Bau:** Direkt nach der Bestellung baut Claude Sonnet 5.5 im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
 - **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Nordwave“, für Suchmaschinen gesperrt und abgeschottet von der Nordwave-Seite (Sandbox)
 - **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
-- Hängt oder scheitert ein Bau, wird er automatisch bis zu zweimal neu gestartet
+- **Bau ohne Abbruch (Cloudflare Workflows, Gratis-Tarif):** Jeder Bau läuft für sich, mehrere Kunden gleichzeitig. Claude plant zuerst das Design und alle Dateien und schreibt die Website dann in mehreren mittelgroßen Teilen (gemeinsame Styles und Startseite zuerst, dann die übrigen Seiten parallel). Jeder fertige Teil wird sofort gespeichert. Ist ein Teil zu lang, wird er automatisch halbiert; fehlt eine Datei, wird sie nachgeliefert.
+- Bei Problemen mit der Claude-API (kein Guthaben, Überlastung, Zeitüberschreitung) wartet der Bau und versucht es weiter, bis es klappt; nach dem Aufladen des Guthabens geht es innerhalb von etwa 10 Minuten weiter. Alle 10 Minuten prüft außerdem ein Cron-Job jede Bestellung „in Arbeit“ und setzt gestoppte Baus mit den schon fertigen Teilen fort. Endgültig gestoppt wird ein Bau nur, wenn Claude das Projekt ablehnt.
 - Alle Chats werden dauerhaft gespeichert (auch die ohne Bestellung), samt Dateien, Angebot und Bestellung.
 - Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
@@ -123,13 +124,20 @@ curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID \
   -d '{"status":"preview_ready","previewUrl":"https://..."}'
 ```
 
-Bau einer Bestellung von Hand neu starten (z. B. nach einem Fehler):
+Bau einer Bestellung von Hand fortsetzen (fertige Teile bleiben erhalten) bzw. mit `?fresh=1` komplett neu bauen:
 
 ```bash
 curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID/build -H "Authorization: Bearer DEIN_ADMIN_TOKEN"
 ```
 
-Beim Ansehen einer Bestellung zeigt das Feld `build`, wie weit der Bau ist (`queued`, `building`, `done`, `failed`, ggf. mit Fehlermeldung).
+Bau einer Bestellung anhalten (`"hold": true`) bzw. wieder freigeben (`"hold": false`):
+
+```bash
+curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID \
+  -H "Authorization: Bearer DEIN_ADMIN_TOKEN" -H "Content-Type: application/json" -d '{"hold":false}'
+```
+
+Beim Ansehen einer Bestellung zeigt das Feld `build`, wie weit der Bau ist (`queued`, `building`, `done`, `failed`), `waiting` den Grund einer Wartezeit (`credit` = kein Guthaben bei Anthropic, `api_key`, `rate_limit`, `api_unavailable`, `retry`) und `error` die letzte Fehlermeldung.
 
 Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered`, `cancelled`.
 

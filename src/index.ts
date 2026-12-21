@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext } from "./assistant";
-import { MAX_REVISIONS, ensureBuild, handleBuildQueue, servePreview, startBuild } from "./build";
+import { MAX_REVISIONS, checkBuilds, ensureBuild, resumeBuild, servePreview, startBuild } from "./build";
 import { loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
 import {
   FileError,
@@ -15,7 +15,7 @@ import {
 } from "./files";
 import type { Quote } from "./pricing";
 import { serveStatic } from "./static";
-import { ORDER_STATUSES, type BuildJob, type Env, type Order, type OrderStatus, type Session } from "./types";
+import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 40;
@@ -168,6 +168,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     ? {
         status: order.status,
         building: order.status === "in_progress",
+        stopped: order.status === "in_progress" && Boolean(order.build?.permanent),
         previewSummary: order.previewSummary,
         revisionsLeft: Math.max(0, MAX_REVISIONS - (order.changeLog?.length ?? 0)),
       }
@@ -356,7 +357,15 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
   if (rebuild && request.method === "POST") {
     const order = await loadOrder(env, rebuild[1]);
     if (!order) return error("not_found", 404);
-    await startBuild(env, order, order.build?.changes);
+    // Continue the current revision (parts already written are kept) or, with ?fresh=1, build it anew.
+    if (order.build && !url.searchParams.has("fresh")) {
+      order.status = "in_progress";
+      order.build = { ...order.build, state: "queued" };
+      delete order.build.hold;
+      await resumeBuild(env, order, "admin");
+    } else {
+      await startBuild(env, order, order.build?.changes);
+    }
     return json({ order });
   }
 
@@ -375,6 +384,11 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
         order.status = body.status as OrderStatus;
       }
       if (typeof body?.previewUrl === "string") order.previewUrl = body.previewUrl;
+      // Hold: the build is not started or continued automatically until released.
+      if (typeof body?.hold === "boolean" && order.build) {
+        order.build = { ...order.build, hold: body.hold };
+        if (!body.hold) delete order.build.hold;
+      }
       await saveOrder(env, order);
       return json({ order });
     }
@@ -405,7 +419,10 @@ export default {
     return error("not_found", 404);
   },
 
-  async queue(batch: MessageBatch<BuildJob>, env: Env): Promise<void> {
-    await handleBuildQueue(batch, env);
+  /** Every ten minutes: makes sure every order in progress has a running build. */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(checkBuilds(env));
   },
-} satisfies ExportedHandler<Env, BuildJob>;
+} satisfies ExportedHandler<Env>;
+
+export { BuildWorkflow } from "./workflow";

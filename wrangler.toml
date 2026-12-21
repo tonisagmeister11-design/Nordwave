@@ -18,13 +18,12 @@ CHAT_EFFORT = "low"
 [observability]
 enabled = true
 
-# Website builds run in the background through this queue (up to 15 minutes each).
-[[queues.producers]]
-binding = "BUILD_QUEUE"
-queue = "nordwave-builds"
+# Website builds: every build is its own Workflow instance (parallel, with retries).
+[[workflows]]
+name = "nordwave-build"
+binding = "BUILD_WORKFLOW"
+class_name = "BuildWorkflow"
 
-[[queues.consumers]]
-queue = "nordwave-builds"
-max_batch_size = 1
-max_batch_timeout = 1
-max_retries = 4
+# Every ten minutes: continue any build that stopped (e.g. after the API credit ran out).
+[triggers]
+crons = ["*/10 * * * *"]
