@@ -85,6 +85,20 @@ curl -X POST https://DEINE-DOMAIN/api/admin/orders/BESTELL-ID \
 
 Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered`, `cancelled`.
 
+## KI-Modell und Aufwand
+
+- Modell: **Claude Sonnet 5.5** (`MODEL` in `wrangler.toml`)
+- Verkaufschat: Aufwand `low` (schnelle, günstige Antworten; änderbar über `CHAT_EFFORT` in `wrangler.toml`)
+- Bau der Website: Beim Erstellen des Angebots entscheidet Claude selbst anhand von Größe und Umfang, ob `low`, `medium` oder `high` nötig ist. Der Wert wird in der Bestellung gespeichert (`quote.buildEffort`), der Kunde sieht ihn nicht.
+
+## Bei Google gefunden werden
+
+Die Seite liefert automatisch `/robots.txt` und `/sitemap.xml`. Außerdem:
+
+1. Eigene Domain verbinden (z. B. nordwave.at oder .com) statt der `workers.dev`-Adresse
+2. Domain in der [Google Search Console](https://search.google.com/search-console) bestätigen und `https://DEINE-DOMAIN/sitemap.xml` einreichen
+3. Optional ein Google-Unternehmensprofil anlegen
+
 ## Schutz vor hohen Kosten
 
 - max. 2000 Zeichen pro Nachricht

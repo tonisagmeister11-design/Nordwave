@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, runAssistantTurn } from "./assistant";
+import type { Quote } from "./pricing";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 90;
@@ -48,12 +49,18 @@ async function saveOrder(env: Env, order: Order): Promise<void> {
   });
 }
 
+/** The build effort is internal and not shown to the customer. */
+function publicQuote(quote: Quote) {
+  const { buildEffort: _internal, ...rest } = quote;
+  return rest;
+}
+
 /** What the browser may see of a session. */
 function publicSession(session: Session) {
   return {
     sessionId: session.id,
     messages: session.transcript.map(({ role, text }) => ({ role, text })),
-    quote: session.quote ?? null,
+    quote: session.quote ? publicQuote(session.quote) : null,
     order: session.order ?? null,
   };
 }
@@ -199,6 +206,15 @@ async function handleAdmin(request: Request, url: URL, env: Env): Promise<Respon
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/robots.txt") {
+      return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${url.origin}/sitemap.xml\n`, {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+    if (url.pathname === "/sitemap.xml") {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url.origin}/</loc></url>\n</urlset>\n`;
+      return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);

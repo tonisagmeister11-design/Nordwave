@@ -11,6 +11,7 @@ export interface Env {
   /** Secret: token for the /api/admin endpoints. */
   ADMIN_TOKEN?: string;
   MODEL?: string;
+  CHAT_EFFORT?: string;
 }
 
 export type OrderStatus = "in_progress" | "preview_ready" | "awaiting_payment" | "delivered" | "cancelled";

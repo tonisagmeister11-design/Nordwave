@@ -6,6 +6,9 @@ export type AddonKey = keyof typeof catalog.addons;
 export const PACKAGE_KEYS = Object.keys(catalog.packages) as PackageKey[];
 export const ADDON_KEYS = Object.keys(catalog.addons) as AddonKey[];
 
+export type BuildEffort = "low" | "medium" | "high";
+export const BUILD_EFFORTS: BuildEffort[] = ["low", "medium", "high"];
+
 export interface QuoteItem {
   /** Translation key suffix used by the frontend, e.g. "pkg.business" or "addon.payments". */
   key: string;
@@ -22,6 +25,8 @@ export interface Quote {
   extraLanguages: number;
   addons: AddonKey[];
   summary: string;
+  /** Chosen by the assistant from the project's size; used when the website is built. */
+  buildEffort: BuildEffort;
   items: QuoteItem[];
   oneTimeTotal: number;
   hostingPerMonth: number;
@@ -34,6 +39,7 @@ export interface QuoteInput {
   extra_languages: number;
   addons: string[];
   summary: string;
+  build_effort: string;
 }
 
 const clampInt = (value: unknown, min: number, max: number): number => {
@@ -89,6 +95,9 @@ export function buildQuote(input: QuoteInput): Quote {
     extraLanguages,
     addons,
     summary: String(input.summary ?? "").slice(0, 1200),
+    buildEffort: BUILD_EFFORTS.includes(input.build_effort as BuildEffort)
+      ? (input.build_effort as BuildEffort)
+      : "medium",
     items,
     oneTimeTotal: items.reduce((sum, item) => sum + item.total, 0),
     hostingPerMonth: catalog.hostingPerMonth,

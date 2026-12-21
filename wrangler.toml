@@ -14,7 +14,9 @@ binding = "NORDWAVE_KV"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [vars]
-MODEL = "claude-opus-5-5"
+MODEL = "claude-sonnet-5-5"
+# Effort for the sales chat: low | medium | high
+CHAT_EFFORT = "low"
 
 [observability]
 enabled = true

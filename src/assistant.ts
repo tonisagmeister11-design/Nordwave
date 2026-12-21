@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ADDON_KEYS, PACKAGE_KEYS, buildQuote, catalogSummary, type Quote, type QuoteInput } from "./pricing";
+import { ADDON_KEYS, BUILD_EFFORTS, PACKAGE_KEYS, buildQuote, catalogSummary, type Quote, type QuoteInput } from "./pricing";
 import type { Env, Session } from "./types";
 
 export const LANGUAGE_NAMES: Record<string, string> = {
@@ -71,12 +71,18 @@ const quoteTool: Anthropic.Beta.BetaTool = {
         items: { type: "string", enum: ADDON_KEYS },
         description: "Requested add-ons. Payments are already included in the shop package.",
       },
+      build_effort: {
+        type: "string",
+        enum: BUILD_EFFORTS,
+        description:
+          "How much effort building this website will need, judged from its size and complexity. low = simple one-page site with standard content. medium = typical multi-page business website. high = online shop, payments, booking, several languages, many pages or unusual requirements. Internal only; never mention it to the customer.",
+      },
       summary: {
         type: "string",
         description: "Short summary of the project in English (business, goal, pages, features). Used as the project brief.",
       },
     },
-    required: ["package", "total_pages", "extra_languages", "addons", "summary"],
+    required: ["package", "total_pages", "extra_languages", "addons", "build_effort", "summary"],
     additionalProperties: false,
   },
 };
@@ -95,6 +101,9 @@ function dynamicInstructions(session: Session): string {
   }
   return parts.join("\n");
 }
+
+const chatEffort = (env: Env): "low" | "medium" | "high" =>
+  env.CHAT_EFFORT === "medium" || env.CHAT_EFFORT === "high" ? env.CHAT_EFFORT : "low";
 
 export interface AssistantResult {
   text: string;
@@ -115,11 +124,11 @@ export async function runAssistantTurn(env: Env, session: Session, userText: str
 
   for (let step = 0; step < 4; step++) {
     const response = await client.beta.messages.create({
-      model: env.MODEL || "claude-opus-5-5",
+      model: env.MODEL || "claude-sonnet-5-5",
       max_tokens: 8000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium" },
+      output_config: { effort: chatEffort(env) },
       cache_control: { type: "ephemeral" },
       system: `${STATIC_INSTRUCTIONS}\n${dynamicInstructions(session)}`,
       tools: [quoteTool],
