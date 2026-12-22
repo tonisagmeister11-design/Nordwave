@@ -66,6 +66,8 @@
     session_file_limit: "chat.sessionFiles",
   };
   const errorText = (code) => NW.t(ERROR_KEYS[code] || "chat.error");
+  /** Pauses before sending a message again after a connection problem (about 1.5 minutes in total). */
+  const RETRY_DELAYS = [2000, 4000, 8000, 15000, 25000, 35000];
 
   // ---------- Helpers ----------
 
@@ -547,19 +549,33 @@
     updateSendButton();
     render();
 
+    // The same id on every attempt: if an answer was already saved, the server returns it instead of answering twice.
+    const clientId = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
     let body;
     if (attached.length) {
       body = new FormData();
       if (state.sessionId) body.append("sessionId", state.sessionId);
       body.append("message", text);
       body.append("lang", NW.lang);
+      body.append("clientId", clientId);
       for (const item of attached) body.append("files", item.file, item.file.name);
     } else {
-      body = JSON.stringify({ sessionId: state.sessionId, message: text, lang: NW.lang });
+      body = JSON.stringify({ sessionId: state.sessionId, message: text, lang: NW.lang, clientId });
     }
 
     try {
-      const data = await api("/api/chat", { method: "POST", body });
+      // Connection problems and a busy server are retried quietly, while the typing dots keep showing.
+      let data;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          data = await api("/api/chat", { method: "POST", body });
+          break;
+        } catch (err) {
+          const retryable = err.message === "busy" || err.message === "error" || err instanceof TypeError;
+          if (!retryable || attempt >= RETRY_DELAYS.length) throw err;
+          await sleep(RETRY_DELAYS[attempt]);
+        }
+      }
       if (data.error) throw new Error(data.error);
       const wait = replyDelay(data.reply) - (performance.now() - started);
       if (wait > 0) await sleep(wait);

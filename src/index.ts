@@ -18,7 +18,7 @@ import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_USER_TURNS = 40;
+const MAX_USER_TURNS = 150;
 const MAX_MESSAGES_PER_IP_PER_HOUR = 60;
 const MAX_FILES_PER_IP_PER_HOUR = 40;
 
@@ -90,6 +90,8 @@ interface ChatInput {
   message: string;
   sessionId: unknown;
   lang: unknown;
+  /** Id the browser gives each message; a resent message gets the same answer again. */
+  clientId?: string;
   uploads: File[];
 }
 
@@ -114,6 +116,7 @@ async function readChatInput(request: Request): Promise<ChatInput | null> {
       message: (field("message") ?? "").trim(),
       sessionId: field("sessionId"),
       lang: field("lang"),
+      clientId: field("clientId"),
       uploads: form.getAll("files").filter((value): value is File => typeof value !== "string"),
     };
   }
@@ -123,6 +126,7 @@ async function readChatInput(request: Request): Promise<ChatInput | null> {
     message: typeof body.message === "string" ? body.message.trim() : "",
     sessionId: body.sessionId,
     lang: body.lang,
+    clientId: typeof body.clientId === "string" ? body.clientId : undefined,
     uploads: [],
   };
 }
@@ -156,6 +160,11 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       history: [],
       transcript: [],
     };
+  }
+  // The browser sent this message again (e.g. the connection dropped): answer it from what we saved.
+  const clientId = input.clientId && /^[\w-]{8,64}$/.test(input.clientId) ? input.clientId : undefined;
+  if (clientId && session.lastRequest?.id === clientId) {
+    return json({ ...publicSession(session), reply: session.lastRequest.reply, newQuote: session.lastRequest.newQuote });
   }
   session.lang = normalizeLang(input.lang ?? session.lang);
   if (session.userTurns >= MAX_USER_TURNS) return error("conversation_limit", 429);
@@ -193,7 +202,19 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       content = [...fileBlocks, { type: "text", text: message ? `${note}\n\n${message}` : note }];
     }
 
-    const result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
+    const historyLength = session.history.length;
+    let result;
+    try {
+      result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
+    } catch (err) {
+      // A history the API does not accept any more would block this chat for good:
+      // rebuild it from the plain conversation and try once more.
+      if (!(err instanceof Anthropic.BadRequestError) || isBillingError(err)) throw err;
+      console.error("Chat history rejected, rebuilding it", session.id, err.message);
+      session.history.length = historyLength;
+      session.history = historyFromTranscript(session);
+      result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
+    }
     if (!result.text && !result.quote) {
       return json({ ...publicSession(session), reply: null, error: "no_reply" });
     }
@@ -207,17 +228,36 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     });
     if (result.text) session.transcript.push({ role: "assistant", text: result.text, at: Date.now() });
     if (result.quote) session.quote = result.quote;
+    if (clientId) session.lastRequest = { id: clientId, reply: result.text, newQuote: Boolean(result.quote) };
     await saveSession(env, session);
     return json({ ...publicSession(session), reply: result.text, newQuote: Boolean(result.quote) });
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return error("busy", 503);
     if (err instanceof Anthropic.APIError) {
       console.error("Claude API error", err.status, err.message);
-      return error("assistant_unavailable", 502);
+      // No credit or a wrong key: trying again does not help.
+      if (isBillingError(err) || err.status === 401 || err.status === 403) return error("assistant_unavailable", 502);
+    } else {
+      console.error("Chat error", err);
     }
-    console.error("Chat error", err);
-    return error("assistant_unavailable", 502);
+    // Everything else (overload, timeouts, network): the browser sends the message again.
+    return error("busy", 503);
   }
+}
+
+const isBillingError = (err: Error) => /credit balance|billing/i.test(err.message);
+
+/** The conversation as plain text messages, used when the full history can't be sent any more. */
+function historyFromTranscript(session: Session): Anthropic.Beta.BetaMessageParam[] {
+  const history: { role: "user" | "assistant"; content: string }[] = [];
+  for (const entry of session.transcript) {
+    const text = entry.text || "(sent files)";
+    const last = history[history.length - 1];
+    if (last?.role === entry.role) last.content += `\n\n${text}`;
+    else history.push({ role: entry.role, content: text });
+  }
+  // The new message is added as the next user turn.
+  if (history[history.length - 1]?.role === "user") history.pop();
+  return history;
 }
 
 /** Serves a stored file. The session id acts as the key, as for /api/session. */

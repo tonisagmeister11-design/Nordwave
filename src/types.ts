@@ -105,4 +105,6 @@ export interface Session {
   files?: StoredFile[];
   quote?: Quote;
   order?: { id: string; status: OrderStatus; previewUrl?: string };
+  /** The last message the browser sent and our answer, so a resent message is not answered twice. */
+  lastRequest?: { id: string; reply: string; newQuote: boolean };
 }

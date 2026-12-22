@@ -184,7 +184,13 @@ export interface AssistantResult {
  * later turns.
  */
 export const createClient = (env: Env) =>
-  new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
+  new Anthropic({
+    apiKey: env.ANTHROPIC_API_KEY,
+    baseURL: env.ANTHROPIC_BASE_URL || undefined,
+    // Overload, timeouts and network errors are retried with increasing pauses.
+    maxRetries: 4,
+    timeout: 120_000,
+  });
 
 export async function runAssistantTurn(
   client: Anthropic,
