@@ -70,6 +70,9 @@ export interface Order {
   changeLog?: string[];
   /** What the latest preview contains, in the customer's words. */
   previewSummary?: string;
+  /** When the customer accepted the terms and asked us to start right away (proof for the right of withdrawal). */
+  termsAcceptedAt?: number;
+  startNowRequestedAt?: number;
 }
 
 export interface StoredFile {

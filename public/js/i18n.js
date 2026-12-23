@@ -171,11 +171,13 @@ window.NW_I18N = {
     "order.name": "Your name",
     "order.email": "Email address",
     "order.terms": "I accept the terms and conditions and have read the privacy policy.",
+    "order.startNow": "I ask Nordwave to start work right away. I know that my right of withdrawal ends once the finished website has been delivered.",
     "order.submit": "Confirm order",
     "order.back": "Back",
     "order.errName": "Please enter your name.",
     "order.errEmail": "Please enter a valid email address.",
     "order.errTerms": "Please accept the terms.",
+    "order.errStartNow": "Please confirm that we may start right away.",
 
     "status.in_progress": "Your website is in progress",
     "status.in_progress.text":
@@ -349,11 +351,13 @@ window.NW_I18N = {
     "order.name": "Dein Name",
     "order.email": "E-Mail-Adresse",
     "order.terms": "Ich akzeptiere die AGB und habe die Datenschutzerklärung gelesen.",
+    "order.startNow": "Ich möchte, dass Nordwave sofort mit der Arbeit beginnt. Mir ist bekannt, dass mein Rücktrittsrecht endet, sobald die fertige Website geliefert ist.",
     "order.submit": "Bestellung bestätigen",
     "order.back": "Zurück",
     "order.errName": "Bitte gib deinen Namen ein.",
     "order.errEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
     "order.errTerms": "Bitte akzeptiere die AGB.",
+    "order.errStartNow": "Bitte bestätige, dass wir sofort beginnen dürfen.",
 
     "status.in_progress": "Deine Website ist in Arbeit",
     "status.in_progress.text":
@@ -527,11 +531,13 @@ window.NW_I18N = {
     "order.name": "Tu nombre",
     "order.email": "Correo electrónico",
     "order.terms": "Acepto las condiciones y he leído la política de privacidad.",
+    "order.startNow": "Pido a Nordwave que empiece a trabajar de inmediato. Sé que mi derecho de desistimiento termina cuando se entrega la web terminada.",
     "order.submit": "Confirmar pedido",
     "order.back": "Volver",
     "order.errName": "Introduce tu nombre.",
     "order.errEmail": "Introduce un correo electrónico válido.",
     "order.errTerms": "Acepta las condiciones.",
+    "order.errStartNow": "Confirma que podemos empezar de inmediato.",
 
     "status.in_progress": "Tu web está en proceso",
     "status.in_progress.text":
@@ -705,11 +711,13 @@ window.NW_I18N = {
     "order.name": "Votre nom",
     "order.email": "Adresse e-mail",
     "order.terms": "J'accepte les CGV et j'ai lu la politique de confidentialité.",
+    "order.startNow": "Je demande à Nordwave de commencer immédiatement. Je sais que mon droit de rétractation prend fin dès la livraison du site terminé.",
     "order.submit": "Confirmer la commande",
     "order.back": "Retour",
     "order.errName": "Veuillez saisir votre nom.",
     "order.errEmail": "Veuillez saisir une adresse e-mail valide.",
     "order.errTerms": "Veuillez accepter les CGV.",
+    "order.errStartNow": "Veuillez confirmer que nous pouvons commencer immédiatement.",
 
     "status.in_progress": "Votre site est en cours de réalisation",
     "status.in_progress.text":
@@ -883,11 +891,13 @@ window.NW_I18N = {
     "order.name": "Il tuo nome",
     "order.email": "Indirizzo email",
     "order.terms": "Accetto i termini e ho letto l'informativa sulla privacy.",
+    "order.startNow": "Chiedo a Nordwave di iniziare subito il lavoro. So che il mio diritto di recesso termina con la consegna del sito finito.",
     "order.submit": "Conferma ordine",
     "order.back": "Indietro",
     "order.errName": "Inserisci il tuo nome.",
     "order.errEmail": "Inserisci un indirizzo email valido.",
     "order.errTerms": "Accetta i termini.",
+    "order.errStartNow": "Conferma che possiamo iniziare subito.",
 
     "status.in_progress": "Il tuo sito è in lavorazione",
     "status.in_progress.text":
@@ -1061,11 +1071,13 @@ window.NW_I18N = {
     "order.name": "O seu nome",
     "order.email": "Endereço de e-mail",
     "order.terms": "Aceito os termos e li a política de privacidade.",
+    "order.startNow": "Peço à Nordwave que comece a trabalhar de imediato. Sei que o meu direito de livre resolução termina quando o site concluído for entregue.",
     "order.submit": "Confirmar encomenda",
     "order.back": "Voltar",
     "order.errName": "Introduza o seu nome.",
     "order.errEmail": "Introduza um endereço de e-mail válido.",
     "order.errTerms": "Aceite os termos.",
+    "order.errStartNow": "Confirme que podemos começar de imediato.",
 
     "status.in_progress": "O seu site está em desenvolvimento",
     "status.in_progress.text":
@@ -1239,11 +1251,13 @@ window.NW_I18N = {
     "order.name": "Je naam",
     "order.email": "E-mailadres",
     "order.terms": "Ik ga akkoord met de voorwaarden en heb het privacybeleid gelezen.",
+    "order.startNow": "Ik vraag Nordwave om direct te beginnen. Ik weet dat mijn herroepingsrecht vervalt zodra de afgewerkte website is geleverd.",
     "order.submit": "Bestelling bevestigen",
     "order.back": "Terug",
     "order.errName": "Vul je naam in.",
     "order.errEmail": "Vul een geldig e-mailadres in.",
     "order.errTerms": "Ga akkoord met de voorwaarden.",
+    "order.errStartNow": "Bevestig dat we direct mogen beginnen.",
 
     "status.in_progress": "Je website is in de maak",
     "status.in_progress.text":
@@ -1417,11 +1431,13 @@ window.NW_I18N = {
     "order.name": "Imię i nazwisko",
     "order.email": "Adres e-mail",
     "order.terms": "Akceptuję regulamin i zapoznałem się z polityką prywatności.",
+    "order.startNow": "Proszę Nordwave o natychmiastowe rozpoczęcie pracy. Wiem, że moje prawo do odstąpienia od umowy wygasa po dostarczeniu gotowej strony.",
     "order.submit": "Potwierdź zamówienie",
     "order.back": "Wstecz",
     "order.errName": "Podaj swoje imię i nazwisko.",
     "order.errEmail": "Podaj prawidłowy adres e-mail.",
     "order.errTerms": "Zaakceptuj regulamin.",
+    "order.errStartNow": "Potwierdź, że możemy zacząć od razu.",
 
     "status.in_progress": "Twoja strona jest w przygotowaniu",
     "status.in_progress.text":
@@ -1595,11 +1611,13 @@ window.NW_I18N = {
     "order.name": "Adınız",
     "order.email": "E-posta adresi",
     "order.terms": "Koşulları kabul ediyorum ve gizlilik politikasını okudum.",
+    "order.startNow": "Nordwave'in hemen çalışmaya başlamasını istiyorum. Bitmiş web sitesi teslim edildiğinde cayma hakkımın sona erdiğini biliyorum.",
     "order.submit": "Siparişi onayla",
     "order.back": "Geri",
     "order.errName": "Lütfen adınızı girin.",
     "order.errEmail": "Lütfen geçerli bir e-posta adresi girin.",
     "order.errTerms": "Lütfen koşulları kabul edin.",
+    "order.errStartNow": "Lütfen hemen başlayabileceğimizi onaylayın.",
 
     "status.in_progress": "Web siteniz hazırlanıyor",
     "status.in_progress.text":

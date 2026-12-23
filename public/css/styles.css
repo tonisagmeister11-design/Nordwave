@@ -2120,3 +2120,54 @@ body.chat-open .chat {
     height: 104px;
   }
 }
+
+/* ---------- Legal pages: language switch and lists ---------- */
+
+.legal-lang {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.legal-lang button {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-soft);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.legal-lang button[aria-pressed="true"] {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.legal ul {
+  padding-left: 1.2em;
+  margin: 8px 0 16px;
+}
+
+.legal li {
+  margin-bottom: 6px;
+}
+
+.legal a {
+  text-decoration: underline;
+}
+
+.legal .form-sample {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  line-height: 2;
+}
+
+.legal .stand {
+  margin-top: 32px;
+  font-size: 14px;
+}

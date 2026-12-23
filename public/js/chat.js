@@ -59,6 +59,7 @@
     invalid_email: "order.errEmail",
     name_required: "order.errName",
     terms_required: "order.errTerms",
+    start_now_required: "order.errStartNow",
     quote_outdated: "quote.outdated",
     file_type: "chat.fileType",
     file_too_large: "chat.fileTooLarge",
@@ -219,6 +220,7 @@
     const name = h("input", { type: "text", name: "name", autocomplete: "name", maxlength: "120", required: true });
     const email = h("input", { type: "email", name: "email", autocomplete: "email", maxlength: "200", required: true });
     const terms = h("input", { type: "checkbox", name: "terms" });
+    const startNow = h("input", { type: "checkbox", name: "startNow" });
     const submit = h("button", { class: "btn btn-primary", type: "submit" }, NW.t("order.submit"));
 
     const form = h(
@@ -232,6 +234,7 @@
           if (!name.value.trim()) return (error.textContent = NW.t("order.errName"));
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return (error.textContent = NW.t("order.errEmail"));
           if (!terms.checked) return (error.textContent = NW.t("order.errTerms"));
+          if (!startNow.checked) return (error.textContent = NW.t("order.errStartNow"));
           submit.disabled = true;
           try {
             const data = await api("/api/order", {
@@ -242,6 +245,7 @@
                 name: name.value.trim(),
                 email: email.value.trim(),
                 acceptTerms: true,
+                startNow: true,
               }),
             });
             applySession(data);
@@ -263,6 +267,7 @@
         terms,
         h("span", {}, NW.t("order.terms"), " ", h("a", { href: "/terms.html", target: "_blank", rel: "noopener" }, NW.t("footer.terms")), " · ", h("a", { href: "/privacy.html", target: "_blank", rel: "noopener" }, NW.t("footer.privacy"))),
       ),
+      h("label", { class: "check-label" }, startNow, h("span", {}, NW.t("order.startNow"))),
       error,
       h(
         "div",

@@ -311,6 +311,8 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
   if (!name) return error("name_required", 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return error("invalid_email", 400);
   if (body?.acceptTerms !== true) return error("terms_required", 400);
+  // Consumers: the request to start right away (the right of withdrawal ends on full delivery).
+  if (body?.startNow !== true) return error("start_now_required", 400);
 
   const session = await loadSession(env, body.sessionId);
   if (!session) return error("not_found", 404);
@@ -329,6 +331,8 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
     email,
     lang: session.lang,
     quote: session.quote,
+    termsAcceptedAt: now,
+    startNowRequestedAt: now,
   };
   await startBuild(env, order);
   session.order = orderStatus(order);
