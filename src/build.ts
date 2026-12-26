@@ -152,7 +152,7 @@ const WATERMARK_TILE = encodeURIComponent(
 /** Marks the page as a preview: a label and a light pattern over the whole page. */
 const WATERMARK = `
 <div aria-hidden="true" style="position:fixed;inset:0;z-index:2147483646;pointer-events:none;background-image:url('data:image/svg+xml,${WATERMARK_TILE}')"></div>
-<div style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;padding:8px 16px;border-radius:999px;background:rgba(10,14,28,0.86);color:#fff;font:600 13px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:0.02em;box-shadow:0 6px 24px rgba(0,0,0,0.28)">Preview · Nordwave</div>
+<div style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;padding:8px 16px;border-radius:999px;background:rgba(10,14,28,0.86);color:#fff;font:600 13px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:0.02em;box-shadow:0 6px 24px rgba(0,0,0,0.28)">Preview · Cyavo</div>
 `;
 
 function withWatermark(html: string): string {
@@ -163,7 +163,7 @@ function withWatermark(html: string): string {
 }
 
 const PREVIEW_HEADERS = {
-  // The preview runs in a sandbox without access to the Nordwave site (its own origin).
+  // The preview runs in a sandbox without access to the Cyavo site (its own origin).
   "content-security-policy": "sandbox allow-scripts allow-forms allow-popups allow-modals allow-popups-to-escape-sandbox",
   "x-robots-tag": "noindex, nofollow",
   "x-content-type-options": "nosniff",

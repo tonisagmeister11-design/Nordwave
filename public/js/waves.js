@@ -1,4 +1,4 @@
-// Nordwave — animated wave background (WebGL).
+// Cyavo — animated wave background (WebGL).
 // Soft, slowly moving light ribbons. Renders at reduced resolution for performance,
 // pauses when the tab is hidden and shows a still frame for reduced motion.
 

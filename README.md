@@ -1,6 +1,6 @@
-# Nordwave
+# Cyavo
 
-Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und Bestellstatus.
+Website für Cyavo: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und Bestellstatus.
 
 - Englisch als Standardsprache, umschaltbar auf Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Polnisch und Türkisch (Browsersprache wird automatisch erkannt)
 - Animierter Wellen-Hintergrund (WebGL), Glas-Optik, optimiert für Handy und Desktop
@@ -8,9 +8,9 @@ Website für Nordwave: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten 
 - Die KI antwortet mit einer kurzen, natürlichen Wartezeit (ca. 3–10 Sekunden, einstellbar in `public/js/chat.js`, Funktion `replyDelay`)
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden dauerhaft gespeichert und sind für den Bau der Website abrufbar.
-- **Web-Apps zum Selbst-Hosten** (Paket `webapp`, z. B. soziale Netzwerke, Mitgliederbereiche, Buchungssysteme mit Login): Nordwave baut die komplette App mit Server (Node.js), Datenbank (SQLite) und Benutzerkonten und liefert den Quellcode samt Einrichtungsanleitung. Der Kunde betreibt sie auf seinem eigenen Server. Die Vorschau zeigt eine klickbare Demo mit Beispieldaten; der Server-Code ist in der Vorschau nicht sichtbar. Preis in `public/pricing.json` (Platzhalter: 3.990 €), auf der Startseite noch nicht als eigene Preiskarte.
+- **Web-Apps zum Selbst-Hosten** (Paket `webapp`, z. B. soziale Netzwerke, Mitgliederbereiche, Buchungssysteme mit Login): Cyavo baut die komplette App mit Server (Node.js), Datenbank (SQLite) und Benutzerkonten und liefert den Quellcode samt Einrichtungsanleitung. Der Kunde betreibt sie auf seinem eigenen Server. Die Vorschau zeigt eine klickbare Demo mit Beispieldaten; der Server-Code ist in der Vorschau nicht sichtbar. Preis in `public/pricing.json` (Platzhalter: 3.990 €), auf der Startseite noch nicht als eigene Preiskarte.
 - **Automatischer Website-Bau:** Direkt nach der Bestellung baut Claude Sonnet 5.5 im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
-- **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Nordwave“, für Suchmaschinen gesperrt und abgeschottet von der Nordwave-Seite (Sandbox)
+- **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Cyavo“, für Suchmaschinen gesperrt und abgeschottet von der Cyavo-Seite (Sandbox)
 - **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
 - **Bau ohne Abbruch (Cloudflare Workflows, Gratis-Tarif):** Jeder Bau läuft für sich, mehrere Kunden gleichzeitig. Claude plant zuerst das Design und alle Dateien und schreibt die Website dann in mehreren mittelgroßen Teilen (gemeinsame Styles und Startseite zuerst, dann die übrigen Seiten parallel). Jeder fertige Teil wird sofort gespeichert. Ist ein Teil zu lang, wird er automatisch halbiert; fehlt eine Datei, wird sie nachgeliefert.
 - Bei Problemen mit der Claude-API (kein Guthaben, Überlastung, Zeitüberschreitung) wartet der Bau und versucht es weiter, bis es klappt; nach dem Aufladen des Guthabens geht es innerhalb von etwa 10 Minuten weiter. Alle 10 Minuten prüft außerdem ein Cron-Job jede Bestellung „in Arbeit“ und setzt gestoppte Baus mit den schon fertigen Teilen fort. Endgültig gestoppt wird ein Bau nur, wenn Claude das Projekt ablehnt.
@@ -153,7 +153,7 @@ Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered
 
 Die Seite liefert automatisch `/robots.txt` und `/sitemap.xml`. Außerdem:
 
-1. Eigene Domain verbinden (z. B. nordwave.at oder .com) statt der `workers.dev`-Adresse
+1. Eigene Domain verbinden (z. B. cyavo.de oder .at) statt der `workers.dev`-Adresse
 2. Domain in der [Google Search Console](https://search.google.com/search-console) bestätigen und `https://DEINE-DOMAIN/sitemap.xml` einreichen
 3. Optional ein Google-Unternehmensprofil anlegen
 
@@ -178,6 +178,6 @@ Fertig: automatischer Bau der Website, Vorschau mit Wasserzeichen, Änderungsrun
 
 Noch offen:
 
-1. Freigabe → Zahlung an Nordwave über Stripe Checkout (im Moment sagt die KI nach der Freigabe nur, dass der Zahlungslink per E-Mail kommt — es wird aber noch keiner verschickt)
+1. Freigabe → Zahlung an Cyavo über Stripe Checkout (im Moment sagt die KI nach der Freigabe nur, dass der Zahlungslink per E-Mail kommt — es wird aber noch keiner verschickt)
 2. Nach erfolgreicher Zahlung automatisch: Download-Link (ZIP) mit Anleitung zum Online-Stellen
 3. E-Mail-Benachrichtigungen an den Kunden und an dich (neue Bestellung, Vorschau fertig, Bau fehlgeschlagen)

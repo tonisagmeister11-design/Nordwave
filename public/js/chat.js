@@ -1,4 +1,4 @@
-// Nordwave — project chat.
+// Cyavo — project chat.
 
 (() => {
   const NW = window.NW;

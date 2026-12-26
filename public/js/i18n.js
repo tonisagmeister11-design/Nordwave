@@ -1,4 +1,4 @@
-// Nordwave — translations. English is the default and the fallback for missing keys.
+// Cyavo — translations. English is the default and the fallback for missing keys.
 
 window.NW_LANGUAGES = [
   { code: "en", name: "English", locale: "en-IE" },
@@ -14,9 +14,9 @@ window.NW_LANGUAGES = [
 
 window.NW_I18N = {
   en: {
-    "meta.title": "Nordwave — Websites that make your business stand out",
+    "meta.title": "Cyavo — Websites that make your business stand out",
     "meta.description":
-      "Nordwave designs and builds modern websites, online shops and booking pages for businesses. Fixed prices and a free preview before you pay.",
+      "Cyavo designs and builds modern websites, online shops and booking pages for businesses. Fixed prices and a free preview before you pay.",
     "nav.services": "Services",
     "nav.process": "Process",
     "nav.pricing": "Pricing",
@@ -171,7 +171,7 @@ window.NW_I18N = {
     "order.name": "Your name",
     "order.email": "Email address",
     "order.terms": "I accept the terms and conditions and have read the privacy policy.",
-    "order.startNow": "I ask Nordwave to start work right away. I know that my right of withdrawal ends once the finished website has been delivered.",
+    "order.startNow": "I ask Cyavo to start work right away. I know that my right of withdrawal ends once the finished website has been delivered.",
     "order.submit": "Confirm order",
     "order.back": "Back",
     "order.errName": "Please enter your name.",
@@ -194,9 +194,9 @@ window.NW_I18N = {
   },
 
   de: {
-    "meta.title": "Nordwave — Websites, die dein Unternehmen sichtbar machen",
+    "meta.title": "Cyavo — Websites, die dein Unternehmen sichtbar machen",
     "meta.description":
-      "Nordwave gestaltet und entwickelt moderne Websites, Onlineshops und Buchungsseiten für Unternehmen. Festpreise und eine kostenlose Vorschau, bevor du bezahlst.",
+      "Cyavo gestaltet und entwickelt moderne Websites, Onlineshops und Buchungsseiten für Unternehmen. Festpreise und eine kostenlose Vorschau, bevor du bezahlst.",
     "nav.services": "Leistungen",
     "nav.process": "Ablauf",
     "nav.pricing": "Preise",
@@ -351,7 +351,7 @@ window.NW_I18N = {
     "order.name": "Dein Name",
     "order.email": "E-Mail-Adresse",
     "order.terms": "Ich akzeptiere die AGB und habe die Datenschutzerklärung gelesen.",
-    "order.startNow": "Ich möchte, dass Nordwave sofort mit der Arbeit beginnt. Mir ist bekannt, dass mein Rücktrittsrecht endet, sobald die fertige Website geliefert ist.",
+    "order.startNow": "Ich möchte, dass Cyavo sofort mit der Arbeit beginnt. Mir ist bekannt, dass mein Rücktrittsrecht endet, sobald die fertige Website geliefert ist.",
     "order.submit": "Bestellung bestätigen",
     "order.back": "Zurück",
     "order.errName": "Bitte gib deinen Namen ein.",
@@ -374,9 +374,9 @@ window.NW_I18N = {
   },
 
   es: {
-    "meta.title": "Nordwave — Sitios web que hacen brillar tu negocio",
+    "meta.title": "Cyavo — Sitios web que hacen brillar tu negocio",
     "meta.description":
-      "Nordwave diseña y desarrolla sitios web modernos, tiendas online y páginas de reservas para empresas. Precios fijos y una vista previa gratuita antes de pagar.",
+      "Cyavo diseña y desarrolla sitios web modernos, tiendas online y páginas de reservas para empresas. Precios fijos y una vista previa gratuita antes de pagar.",
     "nav.services": "Servicios",
     "nav.process": "Proceso",
     "nav.pricing": "Precios",
@@ -531,7 +531,7 @@ window.NW_I18N = {
     "order.name": "Tu nombre",
     "order.email": "Correo electrónico",
     "order.terms": "Acepto las condiciones y he leído la política de privacidad.",
-    "order.startNow": "Pido a Nordwave que empiece a trabajar de inmediato. Sé que mi derecho de desistimiento termina cuando se entrega la web terminada.",
+    "order.startNow": "Pido a Cyavo que empiece a trabajar de inmediato. Sé que mi derecho de desistimiento termina cuando se entrega la web terminada.",
     "order.submit": "Confirmar pedido",
     "order.back": "Volver",
     "order.errName": "Introduce tu nombre.",
@@ -554,9 +554,9 @@ window.NW_I18N = {
   },
 
   fr: {
-    "meta.title": "Nordwave — Des sites web qui font briller votre entreprise",
+    "meta.title": "Cyavo — Des sites web qui font briller votre entreprise",
     "meta.description":
-      "Nordwave conçoit et développe des sites web modernes, des boutiques en ligne et des pages de réservation pour les entreprises. Prix fixes et aperçu gratuit avant paiement.",
+      "Cyavo conçoit et développe des sites web modernes, des boutiques en ligne et des pages de réservation pour les entreprises. Prix fixes et aperçu gratuit avant paiement.",
     "nav.services": "Services",
     "nav.process": "Processus",
     "nav.pricing": "Tarifs",
@@ -711,7 +711,7 @@ window.NW_I18N = {
     "order.name": "Votre nom",
     "order.email": "Adresse e-mail",
     "order.terms": "J'accepte les CGV et j'ai lu la politique de confidentialité.",
-    "order.startNow": "Je demande à Nordwave de commencer immédiatement. Je sais que mon droit de rétractation prend fin dès la livraison du site terminé.",
+    "order.startNow": "Je demande à Cyavo de commencer immédiatement. Je sais que mon droit de rétractation prend fin dès la livraison du site terminé.",
     "order.submit": "Confirmer la commande",
     "order.back": "Retour",
     "order.errName": "Veuillez saisir votre nom.",
@@ -734,9 +734,9 @@ window.NW_I18N = {
   },
 
   it: {
-    "meta.title": "Nordwave — Siti web che fanno brillare la tua attività",
+    "meta.title": "Cyavo — Siti web che fanno brillare la tua attività",
     "meta.description":
-      "Nordwave progetta e sviluppa siti web moderni, negozi online e pagine di prenotazione per le aziende. Prezzi fissi e un'anteprima gratuita prima di pagare.",
+      "Cyavo progetta e sviluppa siti web moderni, negozi online e pagine di prenotazione per le aziende. Prezzi fissi e un'anteprima gratuita prima di pagare.",
     "nav.services": "Servizi",
     "nav.process": "Processo",
     "nav.pricing": "Prezzi",
@@ -891,7 +891,7 @@ window.NW_I18N = {
     "order.name": "Il tuo nome",
     "order.email": "Indirizzo email",
     "order.terms": "Accetto i termini e ho letto l'informativa sulla privacy.",
-    "order.startNow": "Chiedo a Nordwave di iniziare subito il lavoro. So che il mio diritto di recesso termina con la consegna del sito finito.",
+    "order.startNow": "Chiedo a Cyavo di iniziare subito il lavoro. So che il mio diritto di recesso termina con la consegna del sito finito.",
     "order.submit": "Conferma ordine",
     "order.back": "Indietro",
     "order.errName": "Inserisci il tuo nome.",
@@ -914,9 +914,9 @@ window.NW_I18N = {
   },
 
   pt: {
-    "meta.title": "Nordwave — Sites que fazem o seu negócio brilhar",
+    "meta.title": "Cyavo — Sites que fazem o seu negócio brilhar",
     "meta.description":
-      "A Nordwave cria e desenvolve sites modernos, lojas online e páginas de reservas para empresas. Preços fixos e uma pré-visualização gratuita antes de pagar.",
+      "A Cyavo cria e desenvolve sites modernos, lojas online e páginas de reservas para empresas. Preços fixos e uma pré-visualização gratuita antes de pagar.",
     "nav.services": "Serviços",
     "nav.process": "Processo",
     "nav.pricing": "Preços",
@@ -1071,7 +1071,7 @@ window.NW_I18N = {
     "order.name": "O seu nome",
     "order.email": "Endereço de e-mail",
     "order.terms": "Aceito os termos e li a política de privacidade.",
-    "order.startNow": "Peço à Nordwave que comece a trabalhar de imediato. Sei que o meu direito de livre resolução termina quando o site concluído for entregue.",
+    "order.startNow": "Peço à Cyavo que comece a trabalhar de imediato. Sei que o meu direito de livre resolução termina quando o site concluído for entregue.",
     "order.submit": "Confirmar encomenda",
     "order.back": "Voltar",
     "order.errName": "Introduza o seu nome.",
@@ -1094,9 +1094,9 @@ window.NW_I18N = {
   },
 
   nl: {
-    "meta.title": "Nordwave — Websites die jouw bedrijf laten opvallen",
+    "meta.title": "Cyavo — Websites die jouw bedrijf laten opvallen",
     "meta.description":
-      "Nordwave ontwerpt en bouwt moderne websites, webshops en boekingspagina's voor bedrijven. Vaste prijzen en een gratis preview voordat je betaalt.",
+      "Cyavo ontwerpt en bouwt moderne websites, webshops en boekingspagina's voor bedrijven. Vaste prijzen en een gratis preview voordat je betaalt.",
     "nav.services": "Diensten",
     "nav.process": "Werkwijze",
     "nav.pricing": "Prijzen",
@@ -1251,7 +1251,7 @@ window.NW_I18N = {
     "order.name": "Je naam",
     "order.email": "E-mailadres",
     "order.terms": "Ik ga akkoord met de voorwaarden en heb het privacybeleid gelezen.",
-    "order.startNow": "Ik vraag Nordwave om direct te beginnen. Ik weet dat mijn herroepingsrecht vervalt zodra de afgewerkte website is geleverd.",
+    "order.startNow": "Ik vraag Cyavo om direct te beginnen. Ik weet dat mijn herroepingsrecht vervalt zodra de afgewerkte website is geleverd.",
     "order.submit": "Bestelling bevestigen",
     "order.back": "Terug",
     "order.errName": "Vul je naam in.",
@@ -1274,9 +1274,9 @@ window.NW_I18N = {
   },
 
   pl: {
-    "meta.title": "Nordwave — Strony internetowe, dzięki którym Twoja firma się wyróżnia",
+    "meta.title": "Cyavo — Strony internetowe, dzięki którym Twoja firma się wyróżnia",
     "meta.description":
-      "Nordwave projektuje i tworzy nowoczesne strony internetowe, sklepy online i strony rezerwacji dla firm. Stałe ceny i bezpłatny podgląd przed zapłatą.",
+      "Cyavo projektuje i tworzy nowoczesne strony internetowe, sklepy online i strony rezerwacji dla firm. Stałe ceny i bezpłatny podgląd przed zapłatą.",
     "nav.services": "Usługi",
     "nav.process": "Proces",
     "nav.pricing": "Cennik",
@@ -1431,7 +1431,7 @@ window.NW_I18N = {
     "order.name": "Imię i nazwisko",
     "order.email": "Adres e-mail",
     "order.terms": "Akceptuję regulamin i zapoznałem się z polityką prywatności.",
-    "order.startNow": "Proszę Nordwave o natychmiastowe rozpoczęcie pracy. Wiem, że moje prawo do odstąpienia od umowy wygasa po dostarczeniu gotowej strony.",
+    "order.startNow": "Proszę Cyavo o natychmiastowe rozpoczęcie pracy. Wiem, że moje prawo do odstąpienia od umowy wygasa po dostarczeniu gotowej strony.",
     "order.submit": "Potwierdź zamówienie",
     "order.back": "Wstecz",
     "order.errName": "Podaj swoje imię i nazwisko.",
@@ -1454,9 +1454,9 @@ window.NW_I18N = {
   },
 
   tr: {
-    "meta.title": "Nordwave — İşletmenizi öne çıkaran web siteleri",
+    "meta.title": "Cyavo — İşletmenizi öne çıkaran web siteleri",
     "meta.description":
-      "Nordwave işletmeler için modern web siteleri, online mağazalar ve rezervasyon sayfaları tasarlar ve geliştirir. Sabit fiyatlar ve ödemeden önce ücretsiz önizleme.",
+      "Cyavo işletmeler için modern web siteleri, online mağazalar ve rezervasyon sayfaları tasarlar ve geliştirir. Sabit fiyatlar ve ödemeden önce ücretsiz önizleme.",
     "nav.services": "Hizmetler",
     "nav.process": "Süreç",
     "nav.pricing": "Fiyatlar",
@@ -1611,7 +1611,7 @@ window.NW_I18N = {
     "order.name": "Adınız",
     "order.email": "E-posta adresi",
     "order.terms": "Koşulları kabul ediyorum ve gizlilik politikasını okudum.",
-    "order.startNow": "Nordwave'in hemen çalışmaya başlamasını istiyorum. Bitmiş web sitesi teslim edildiğinde cayma hakkımın sona erdiğini biliyorum.",
+    "order.startNow": "Cyavo'nun hemen çalışmaya başlamasını istiyorum. Bitmiş web sitesi teslim edildiğinde cayma hakkımın sona erdiğini biliyorum.",
     "order.submit": "Siparişi onayla",
     "order.back": "Geri",
     "order.errName": "Lütfen adınızı girin.",

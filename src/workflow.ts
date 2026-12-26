@@ -53,7 +53,7 @@ const QUICK_STEP: WorkflowStepConfig = {
 
 // ---------- Prompts ----------
 
-const BUILD_INSTRUCTIONS = `You are a senior web designer and front-end developer at Nordwave, a web design studio. You build complete, production-ready static websites for small businesses from a project brief, the conversation with the customer and the files they sent. A website is planned first and then written in several parts by colleagues who all follow the same plan.
+const BUILD_INSTRUCTIONS = `You are a senior web designer and front-end developer at Cyavo, a web design studio. You build complete, production-ready static websites for small businesses from a project brief, the conversation with the customer and the files they sent. A website is planned first and then written in several parts by colleagues who all follow the same plan.
 
 Files
 - Paths are relative, lowercase, using a-z, 0-9, "-", "_" and "/" (e.g. "index.html", "css/style.css", "js/main.js", "about.html").
@@ -238,7 +238,7 @@ async function contextBlocks(
       `Language the customer used in the chat: ${session.lang}`,
       "",
       "# Conversation with the customer",
-      ...session.transcript.map((entry) => `${entry.role === "user" ? "Customer" : "Nordwave"}: ${entry.text || "(sent files)"}`),
+      ...session.transcript.map((entry) => `${entry.role === "user" ? "Customer" : "Cyavo"}: ${entry.text || "(sent files)"}`),
     ].join("\n"),
   });
 

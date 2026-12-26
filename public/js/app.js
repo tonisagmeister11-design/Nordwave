@@ -1,4 +1,4 @@
-// Nordwave — page logic: language, navigation, pricing, animations.
+// Cyavo — page logic: language, navigation, pricing, animations.
 
 (() => {
   const LANGS = window.NW_LANGUAGES;

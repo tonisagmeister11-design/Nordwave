@@ -117,7 +117,7 @@ export function catalogSummary(): string {
     `- webapp: web application with its own server and database (user accounts, uploads, feeds, likes, comments, bookings with logins, dashboards and similar), up to ${catalog.packages.webapp.includedPages} main screens, ${catalog.packages.webapp.price}. Delivered as complete source code that the customer runs on their own server.`,
     `Each additional page: ${catalog.extraPage}. Each additional language: ${catalog.extraLanguage}.`,
     `Add-ons: ${ADDON_KEYS.map((k) => `${k} ${catalog.addons[k]}`).join(", ")}.`,
-    `Nordwave does not offer hosting: the customer puts websites on a web host of their choice and runs web apps on their own server.`,
+    `Cyavo does not offer hosting: the customer puts websites on a web host of their choice and runs web apps on their own server.`,
   ];
   return lines.join("\n");
 }
