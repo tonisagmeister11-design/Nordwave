@@ -48,15 +48,15 @@
       float t = uTime * 0.055;
 
       // deep night-sea base
-      vec3 col = mix(vec3(0.012, 0.022, 0.05), vec3(0.03, 0.05, 0.11), smoothstep(0.0, 1.0, uv.y));
+      vec3 col = mix(vec3(0.010, 0.027, 0.048), vec3(0.022, 0.055, 0.108), smoothstep(0.0, 1.0, uv.y));
 
       // slow aurora haze
       float haze = fbm(vec2(p.x * 0.7 + t * 0.6, p.y * 1.2 - t * 0.3));
-      col += vec3(0.05, 0.09, 0.2) * haze * smoothstep(1.1, 0.2, uv.y);
+      col += vec3(0.038, 0.095, 0.20) * haze * smoothstep(1.1, 0.2, uv.y);
 
-      vec3 blue = vec3(0.30, 0.50, 1.00);
-      vec3 teal = vec3(0.24, 0.86, 0.78);
-      vec3 violet = vec3(0.62, 0.50, 1.00);
+      vec3 blue = vec3(0.24, 0.50, 1.00);
+      vec3 teal = vec3(0.20, 0.84, 0.76);
+      vec3 green = vec3(0.28, 0.86, 0.62);
 
       float shift = uScroll * 0.12;
 
@@ -78,7 +78,7 @@
         float fill = (1.0 - smoothstep(-0.015, 0.015, d)) * exp(d * 5.0);
 
         float m = 0.5 + 0.5 * sin(t * 1.6 + fi * 1.3 + p.x * 0.8);
-        vec3 c = mix(mix(blue, teal, fi / 4.0), violet, m * 0.55);
+        vec3 c = mix(mix(blue, teal, fi / 5.5), green, m * 0.2);
 
         col += c * (line * 0.34 + core * 0.22 + fill * 0.045);
       }
