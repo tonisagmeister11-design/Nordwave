@@ -212,7 +212,8 @@
             render();
             const form = el.body.querySelector(".order-form");
             form.querySelector("input").focus({ preventScroll: true });
-            form.scrollIntoView({ block: "nearest" });
+            // On a phone the form is taller than the screen: start at the top, not at the button.
+            requestAnimationFrame(() => form.scrollIntoView({ block: "start" }));
           },
         },
         NW.t("quote.accept"),
@@ -465,6 +466,7 @@
   // ---------- Attachments ----------
 
   const renderPending = () => {
+    const atEnd = el.body.scrollHeight - el.body.scrollTop - el.body.clientHeight < 40;
     el.files.hidden = state.pending.length === 0;
     el.files.replaceChildren(
       ...state.pending.map((item) => {
@@ -492,6 +494,8 @@
         return chip;
       }),
     );
+    // The row of files takes space from the conversation: stay at its end.
+    if (atEnd && state.consented) scrollToBottom(false);
   };
 
   /** Scales very large photos down. Logos, GIFs and SVGs stay untouched. */

@@ -135,7 +135,7 @@
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = Math.max(1, Math.floor(window.innerWidth * dpr * RENDER_SCALE));
-    height = Math.max(1, Math.floor(window.innerHeight * dpr * RENDER_SCALE));
+    height = Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight) * dpr * RENDER_SCALE));
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;

@@ -23,6 +23,10 @@
     "Helvetica Neue", Arial, sans-serif;
   --container: 1180px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Space for the notch and the home indicator */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 
 *,
@@ -67,6 +71,64 @@ select {
   color: inherit;
 }
 
+a,
+button,
+summary,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Small controls keep their look but can be hit with a thumb (at least 44 px). */
+.lang-button,
+.menu-toggle,
+.icon-btn,
+.attach-btn,
+.send-btn,
+.btn-small,
+.brand,
+.footer-links a,
+.legal-lang button {
+  position: relative;
+}
+
+.lang-button::after,
+.menu-toggle::after,
+.icon-btn::after,
+.attach-btn::after,
+.send-btn::after,
+.btn-small::after,
+.file-remove::after,
+.brand::after,
+.footer-links a::after,
+.legal-lang button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.icon-btn::after {
+  inset-inline: -4px;
+}
+
+.file-remove::after {
+  inset-inline: -8px -6px;
+}
+
+.footer-links a::after {
+  inset-inline: -8px;
+}
+
 :focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
@@ -97,6 +159,7 @@ select {
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100lvh; /* does not jump when the address bar comes and goes */
   z-index: -2;
   background: radial-gradient(120% 80% at 50% 110%, #10224a 0%, var(--bg) 60%);
 }
@@ -112,7 +175,7 @@ select {
 /* ---------- Layout ---------- */
 
 .container {
-  width: min(100% - 48px, var(--container));
+  width: min(100% - 48px - 2 * var(--safe-side), var(--container));
   margin-inline: auto;
 }
 
@@ -261,9 +324,11 @@ h3 {
   box-shadow: 0 10px 40px -10px rgba(104, 176, 250, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
 }
 
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 50px -12px rgba(108, 184, 250, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 50px -12px rgba(108, 184, 250, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  }
 }
 
 .btn-ghost {
@@ -274,10 +339,12 @@ h3 {
   -webkit-backdrop-filter: var(--blur);
 }
 
-.btn-ghost:hover {
-  background: var(--glass-strong);
-  border-color: rgba(255, 255, 255, 0.28);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    background: var(--glass-strong);
+    border-color: rgba(255, 255, 255, 0.28);
+    transform: translateY(-2px);
+  }
 }
 
 .btn-small {
@@ -292,15 +359,17 @@ h3 {
   transition: transform 0.35s var(--ease);
 }
 
-.btn:hover svg {
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover svg {
+    transform: translateX(3px);
+  }
 }
 
 /* ---------- Navigation ---------- */
 
 .nav {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--safe-top));
   left: 0;
   right: 0;
   z-index: 50;
@@ -370,9 +439,11 @@ h3 {
   transition: color 0.25s, background 0.25s;
 }
 
-.nav-links a:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .nav-links a:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
 .nav-actions {
@@ -400,9 +471,11 @@ h3 {
   transition: background 0.25s, border-color 0.25s;
 }
 
-.lang-button:hover {
-  background: var(--glass-strong);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .lang-button:hover {
+    background: var(--glass-strong);
+    border-color: var(--line-strong);
+  }
 }
 
 .lang-button svg {
@@ -454,8 +527,10 @@ h3 {
   cursor: pointer;
 }
 
-.lang-menu button:hover {
-  background: rgba(255, 255, 255, 0.07);
+@media (hover: hover) and (pointer: fine) {
+  .lang-menu button:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
 }
 
 .lang-menu button[aria-checked="true"]::after {
@@ -604,8 +679,10 @@ h3 {
   animation: float 9s ease-in-out infinite;
 }
 
-.hero-visual:hover .mock {
-  transform: rotateY(-4deg) rotateX(2deg);
+@media (hover: hover) and (pointer: fine) {
+  .hero-visual:hover .mock {
+    transform: rotateY(-4deg) rotateX(2deg);
+  }
 }
 
 @keyframes float {
@@ -807,14 +884,18 @@ h3 {
   pointer-events: none;
 }
 
-.card:hover {
-  transform: translateY(-4px);
-  background: rgba(255, 255, 255, 0.065);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-4px);
+    background: rgba(255, 255, 255, 0.065);
+    border-color: var(--line-strong);
+  }
 }
 
-.card:hover::after {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .card:hover::after {
+    opacity: 1;
+  }
 }
 
 .icon {
@@ -1072,7 +1153,7 @@ h3 {
 /* ---------- Footer ---------- */
 
 .footer {
-  padding: 48px 0 40px;
+  padding: 48px 0 calc(40px + var(--safe-bottom));
   border-top: 1px solid var(--line);
   background: rgba(4, 11, 19, 0.6);
   backdrop-filter: var(--blur);
@@ -1104,8 +1185,10 @@ h3 {
   color: var(--text-soft);
 }
 
-.footer-links a:hover {
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .footer-links a:hover {
+    color: var(--text);
+  }
 }
 
 .copyright {
@@ -1139,8 +1222,8 @@ h3 {
 
 .chat-launcher {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: calc(24px + var(--safe-side));
+  bottom: calc(24px + var(--safe-bottom));
   z-index: 60;
   display: inline-flex;
   align-items: center;
@@ -1158,8 +1241,10 @@ h3 {
   transition: transform 0.4s var(--ease), opacity 0.3s, visibility 0s;
 }
 
-.chat-launcher:hover {
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .chat-launcher:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .chat-launcher svg {
@@ -1200,7 +1285,7 @@ body.chat-open .chat-launcher {
   pointer-events: none;
   visibility: hidden;
   transition: opacity 0.4s var(--ease), transform 0.5s var(--ease), visibility 0s linear 0.5s;
-  --chat-pad: max(20px, calc((100% - 780px) / 2));
+  --chat-pad: max(20px, var(--safe-side), calc((100% - 780px) / 2));
 }
 
 body.chat-open {
@@ -1219,7 +1304,7 @@ body.chat-open .chat {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px max(16px, calc((100% - 1180px) / 2));
+  padding: calc(16px + var(--safe-top)) max(16px, var(--safe-side), calc((100% - 1180px) / 2)) 16px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1282,9 +1367,11 @@ body.chat-open .chat {
   transition: background 0.2s, color 0.2s;
 }
 
-.icon-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
 }
 
 .icon-btn svg {
@@ -1421,6 +1508,10 @@ body.chat-open .chat {
   border-radius: 20px;
   background: linear-gradient(170deg, rgba(92, 158, 255, 0.16), rgba(255, 255, 255, 0.04));
   border: 1px solid rgba(128, 194, 246, 0.3);
+}
+
+.order-form {
+  scroll-margin-top: 16px;
 }
 
 .quote-card h4,
@@ -1608,7 +1699,7 @@ body.chat-open .chat {
 }
 
 .chat-foot {
-  padding: 14px var(--chat-pad) max(18px, env(safe-area-inset-bottom));
+  padding: 14px var(--chat-pad) max(18px, var(--safe-bottom));
   border-top: 1px solid var(--line);
 }
 
@@ -1663,8 +1754,10 @@ body.chat-open .chat {
   cursor: default;
 }
 
-.send-btn:not(:disabled):hover {
-  transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .send-btn:not(:disabled):hover {
+    transform: scale(1.06);
+  }
 }
 
 .send-btn svg {
@@ -1805,11 +1898,11 @@ body.chat-open .chat {
   }
 
   .container {
-    width: min(100% - 32px, var(--container));
+    width: min(100% - 32px - 2 * var(--safe-side), var(--container));
   }
 
   .nav {
-    top: 10px;
+    top: calc(10px + var(--safe-top));
   }
 
   .hero {
@@ -1857,8 +1950,8 @@ body.chat-open .chat {
   }
 
   .chat-launcher {
-    right: 16px;
-    bottom: 16px;
+    right: calc(16px + var(--safe-side));
+    bottom: calc(16px + var(--safe-bottom));
     width: 58px;
     height: 58px;
     padding: 0;
@@ -1997,9 +2090,11 @@ body.chat-open .chat {
   transition: background 0.2s, color 0.2s;
 }
 
-.attach-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .attach-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
 }
 
 .attach-btn:disabled {
@@ -2090,9 +2185,11 @@ body.chat-open .chat {
   cursor: pointer;
 }
 
-.file-remove:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .file-remove:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 
 .file-remove svg {
@@ -2127,8 +2224,10 @@ body.chat-open .chat {
   text-decoration: none;
 }
 
-.msg-files a.file-chip:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .msg-files a.file-chip:hover {
+    border-color: var(--line-strong);
+  }
 }
 
 .chat-drop {
@@ -2167,6 +2266,20 @@ body.chat-open .chat {
 @media (max-width: 640px) {
   .msg-files {
     max-width: 88%;
+  }
+
+  /* One row to swipe through, so five files do not push the conversation off the screen */
+  .chat-files {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--chat-pad) * -1);
+    padding-inline: var(--chat-pad);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .chat-files .file-chip {
+    flex: none;
   }
 
   .msg-files .msg-image {
@@ -2229,4 +2342,26 @@ body.chat-open .chat {
 .legal .stand {
   margin-top: 32px;
   font-size: 14px;
+}
+
+/* ---------- Touch screens ---------- */
+
+@media (pointer: coarse) {
+  /* iPhones zoom into fields with smaller text */
+  .chat-form textarea,
+  .order-form input[type="text"],
+  .order-form input[type="email"] {
+    font-size: 16px;
+  }
+
+  .order-form .check-label {
+    padding-block: 4px;
+  }
+
+  .order-form .check-label input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+  }
 }
