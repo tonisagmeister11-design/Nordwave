@@ -1,6 +1,6 @@
 // Cyavo — animated wave background (WebGL).
 // Soft, slowly moving light ribbons. Renders at reduced resolution for performance,
-// pauses when the tab is hidden and shows a still frame for reduced motion.
+// pauses when the tab is hidden or the chat covers the page, and shows a still frame for reduced motion.
 
 (() => {
   const canvas = document.getElementById("waves");
@@ -150,27 +150,32 @@
     scrollTarget = window.scrollY / max;
   };
 
-  const start = performance.now() - 20000; // start mid-motion
+  // Own clock, so the waves continue where they stopped after a pause instead of jumping ahead.
+  let clock = 20000; // start mid-motion
+  let last = 0;
   let frame = 0;
 
-  const draw = (now) => {
+  const draw = () => {
     scroll += (scrollTarget - scroll) * 0.05;
     gl.uniform2f(uRes, width, height);
-    gl.uniform1f(uTime, (now - start) / 1000);
+    gl.uniform1f(uTime, clock / 1000);
     gl.uniform1f(uScroll, scroll);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
   const loop = (now) => {
-    draw(now);
+    clock += last ? Math.min(now - last, 100) : 0;
+    last = now;
+    draw();
     frame = requestAnimationFrame(loop);
   };
 
   const run = () => {
     cancelAnimationFrame(frame);
     resize();
-    if (reducedMotion.matches || document.hidden) {
-      draw(performance.now());
+    last = 0;
+    if (reducedMotion.matches || document.hidden || document.body.classList.contains("chat-open")) {
+      draw();
     } else {
       frame = requestAnimationFrame(loop);
     }
@@ -178,10 +183,11 @@
 
   window.addEventListener("resize", () => {
     resize();
-    if (reducedMotion.matches) draw(performance.now());
+    if (reducedMotion.matches || document.body.classList.contains("chat-open")) draw();
   });
   window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", run);
+  document.addEventListener("nw:chat", run);
   reducedMotion.addEventListener?.("change", run);
 
   onScroll();

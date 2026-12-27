@@ -228,13 +228,17 @@
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("visible");
-          revealObserver.unobserve(entry.target);
+        } else if (entry.boundingClientRect.top < 0) {
+          entry.target.classList.remove("reveal"); // skipped by a jump further down: simply there
+        } else {
+          return;
         }
+        revealObserver.unobserve(entry.target);
       });
     },
-    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+    { threshold: 0.05 },
   );
-  document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+  document.querySelectorAll(".reveal:not(.hero *)").forEach((el) => revealObserver.observe(el));
 
   // ---------- Card spotlight ----------
 

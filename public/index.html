@@ -17,16 +17,16 @@
       // Visitors with another language see the text once it is translated (at the latest after 3 seconds).
       (function (d) {
         d.classList.add("js");
+        setTimeout(function () {
+          d.classList.remove("i18n-wait");
+          if (!window.NW) d.classList.remove("js"); // the scripts did not load: show everything
+        }, 3000);
         var lang;
         try {
           lang = localStorage.getItem("nw-lang");
         } catch (e) {}
         lang = lang || (navigator.languages && navigator.languages[0]) || navigator.language || "en";
-        if (/^en/i.test(lang)) return;
-        d.classList.add("i18n-wait");
-        setTimeout(function () {
-          d.classList.remove("i18n-wait");
-        }, 3000);
+        if (!/^en/i.test(lang)) d.classList.add("i18n-wait");
       })(document.documentElement);
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -107,28 +107,28 @@
         <div class="container hero-grid">
           <div>
             <p class="eyebrow reveal" data-i18n="hero.eyebrow">Web design studio</p>
-            <h1 class="reveal" style="--delay: 0.08s">
+            <h1 class="reveal" style="--delay: 0.05s">
               <span data-i18n="hero.title1">Websites that make your business</span>
               <span class="gradient-text" data-i18n="hero.title2">stand out.</span>
             </h1>
-            <p class="lead reveal" style="--delay: 0.16s" data-i18n="hero.lead">
+            <p class="lead reveal" style="--delay: 0.1s" data-i18n="hero.lead">
               We design and build fast, modern websites for businesses, freelancers and shops — with fixed prices and a free preview before you pay.
             </p>
-            <div class="hero-actions reveal" style="--delay: 0.24s">
+            <div class="hero-actions reveal" style="--delay: 0.15s">
               <button class="btn btn-primary" data-open-chat>
                 <span data-i18n="hero.primary">Start your project</span>
                 <svg><use href="#i-arrow" /></svg>
               </button>
               <a class="btn btn-ghost" href="#pricing" data-i18n="hero.secondary">View pricing</a>
             </div>
-            <ul class="hero-points reveal" style="--delay: 0.32s">
+            <ul class="hero-points reveal" style="--delay: 0.2s">
               <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point1">Free preview before you pay</span></li>
               <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point2">Fixed prices, no surprises</span></li>
               <li><span class="check"><svg><use href="#i-check" /></svg></span><span data-i18n="hero.point3">Ready in days, not months</span></li>
             </ul>
           </div>
 
-          <div class="hero-visual reveal" style="--delay: 0.2s" aria-hidden="true">
+          <div class="hero-visual" aria-hidden="true">
             <div class="mock glass">
               <div class="mock-bar">
                 <i></i><i></i><i></i>
@@ -162,9 +162,9 @@
       <section id="services">
         <div class="container">
           <div class="section-head">
-            <p class="eyebrow reveal" data-i18n="services.eyebrow">What we build</p>
-            <h2 class="reveal" data-i18n="services.title">Everything your business needs online.</h2>
-            <p class="lead reveal" data-i18n="services.lead">From a single landing page to a complete online shop — designed, built and set up for you.</p>
+            <p class="eyebrow" data-i18n="services.eyebrow">What we build</p>
+            <h2 class="" data-i18n="services.title">Everything your business needs online.</h2>
+            <p class="lead" data-i18n="services.lead">From a single landing page to a complete online shop — designed, built and set up for you.</p>
           </div>
           <div class="cards">
             <article class="card glass reveal">
@@ -205,9 +205,9 @@
       <section id="process">
         <div class="container">
           <div class="section-head">
-            <p class="eyebrow reveal" data-i18n="process.eyebrow">How it works</p>
-            <h2 class="reveal" data-i18n="process.title">From idea to launch in four steps.</h2>
-            <p class="lead reveal" data-i18n="process.lead">Simple, transparent and without risk: you only pay once you have seen your website.</p>
+            <p class="eyebrow" data-i18n="process.eyebrow">How it works</p>
+            <h2 class="" data-i18n="process.title">From idea to launch in four steps.</h2>
+            <p class="lead" data-i18n="process.lead">Simple, transparent and without risk: you only pay once you have seen your website.</p>
           </div>
           <div class="steps">
             <article class="step glass reveal">
@@ -238,9 +238,9 @@
       <section id="pricing">
         <div class="container">
           <div class="section-head center">
-            <p class="eyebrow reveal" data-i18n="pricing.eyebrow">Pricing</p>
-            <h2 class="reveal" data-i18n="pricing.title">Clear prices. Pay only when you're happy.</h2>
-            <p class="lead reveal" style="margin-inline: auto" data-i18n="pricing.lead">One-time fixed prices including design, development and setup.</p>
+            <p class="eyebrow" data-i18n="pricing.eyebrow">Pricing</p>
+            <h2 class="" data-i18n="pricing.title">Clear prices. Pay only when you're happy.</h2>
+            <p class="lead" style="margin-inline: auto" data-i18n="pricing.lead">One-time fixed prices including design, development and setup.</p>
           </div>
           <div class="tiers">
             <article class="tier glass reveal">
@@ -282,7 +282,7 @@
             </article>
           </div>
 
-          <div class="addons glass reveal">
+          <div class="addons glass">
             <h3 data-i18n="pricing.addons">Add-ons</h3>
             <ul class="addon-list" id="addon-list">
               <li><span>Online payments</span><span>€390</span></li>
@@ -295,7 +295,7 @@
               <li><span>Additional language</span><span>€150</span></li>
             </ul>
           </div>
-          <p class="pricing-note reveal" data-i18n="pricing.note">Your exact price is calculated in your personal quote — before you commit to anything.</p>
+          <p class="pricing-note" data-i18n="pricing.note">Your exact price is calculated in your personal quote — before you commit to anything.</p>
         </div>
       </section>
 
@@ -303,15 +303,15 @@
       <section id="faq">
         <div class="container">
           <div class="section-head center">
-            <p class="eyebrow reveal" data-i18n="faq.eyebrow">FAQ</p>
-            <h2 class="reveal" data-i18n="faq.title">Frequently asked questions</h2>
+            <p class="eyebrow" data-i18n="faq.eyebrow">FAQ</p>
+            <h2 class="" data-i18n="faq.title">Frequently asked questions</h2>
           </div>
           <div class="faq-list">
-            <details class="faq-item glass reveal"><summary data-i18n="q1">Do I have to pay in advance?</summary><p data-i18n="a1">No. You only pay once you have reviewed the preview of your website and are happy with it.</p></details>
-            <details class="faq-item glass reveal"><summary data-i18n="q2">How long does it take?</summary><p data-i18n="a2">Usually within about half an hour of your order. You'll find the button to open it right here in the chat.</p></details>
-            <details class="faq-item glass reveal"><summary data-i18n="q3">Can I request changes?</summary><p data-i18n="a3">Yes. After the preview you can send us feedback, texts and images, and we will include them.</p></details>
-            <details class="faq-item glass reveal"><summary data-i18n="q4">Who owns the website?</summary><p data-i18n="a4">After payment the website is yours. You receive all files and can put it online with any web host of your choice.</p></details>
-            <details class="faq-item glass reveal"><summary data-i18n="q5">Who answers the chat?</summary><p data-i18n="a5">Our chat is run by an AI assistant. It collects your requirements and prepares your fixed-price quote right away.</p></details>
+            <details class="faq-item glass"><summary data-i18n="q1">Do I have to pay in advance?</summary><p data-i18n="a1">No. You only pay once you have reviewed the preview of your website and are happy with it.</p></details>
+            <details class="faq-item glass"><summary data-i18n="q2">How long does it take?</summary><p data-i18n="a2">Usually within about half an hour of your order. You'll find the button to open it right here in the chat.</p></details>
+            <details class="faq-item glass"><summary data-i18n="q3">Can I request changes?</summary><p data-i18n="a3">Yes. After the preview you can send us feedback, texts and images, and we will include them.</p></details>
+            <details class="faq-item glass"><summary data-i18n="q4">Who owns the website?</summary><p data-i18n="a4">After payment the website is yours. You receive all files and can put it online with any web host of your choice.</p></details>
+            <details class="faq-item glass"><summary data-i18n="q5">Who answers the chat?</summary><p data-i18n="a5">Our chat is run by an AI assistant. It collects your requirements and prepares your fixed-price quote right away.</p></details>
           </div>
         </div>
       </section>
@@ -347,7 +347,7 @@
     </footer>
 
     <!-- Chat -->
-    <button class="chat-launcher" id="chat-launcher" data-open-chat>
+    <button class="chat-launcher away" id="chat-launcher" data-open-chat>
       <svg><use href="#i-chat" /></svg>
       <span data-i18n="chat.open">Chat with us</span>
       <span class="dot" aria-hidden="true"></span>

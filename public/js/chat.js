@@ -704,6 +704,7 @@
     opener = button || document.activeElement;
     document.body.classList.add("chat-open");
     behind.forEach((node) => (node.inert = true));
+    document.dispatchEvent(new CustomEvent("nw:chat"));
     state.pendingPrefill = prefillKey || "";
     el.chat.focus({ preventScroll: true });
     if (!state.consented) render(); // nothing to load for the notice
@@ -726,6 +727,7 @@
     if (!isOpen()) return;
     document.body.classList.remove("chat-open");
     behind.forEach((node) => (node.inert = false));
+    document.dispatchEvent(new CustomEvent("nw:chat"));
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     opener = null;
   }

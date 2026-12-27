@@ -24,6 +24,11 @@
     "Helvetica Neue", Arial, sans-serif;
   --container: 1180px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Durations: a press answers at once, things leave faster than they come */
+  --t-press: 0.1s;
+  --t-fast: 0.18s;
+  --t-base: 0.25s;
+  --t-panel: 0.35s;
   /* Space for the notch and the home indicator */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -310,13 +315,9 @@ h3 {
   border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), background 0.35s var(--ease),
-    border-color 0.35s var(--ease);
+  transition: transform var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease),
+    border-color var(--t-base) var(--ease), opacity var(--t-fast);
   white-space: nowrap;
-}
-
-.btn:active {
-  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -362,7 +363,7 @@ h3 {
 .btn svg {
   width: 18px;
   height: 18px;
-  transition: transform 0.35s var(--ease);
+  transition: transform var(--t-base) var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -442,7 +443,7 @@ h3 {
   font-size: 15px;
   color: var(--text-soft);
   border-radius: 999px;
-  transition: color 0.25s, background 0.25s;
+  transition: color var(--t-fast), background-color var(--t-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -474,7 +475,7 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.25s, border-color 0.25s;
+  transition: transform var(--t-base) var(--ease), background-color var(--t-fast), border-color var(--t-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -505,16 +506,17 @@ h3 {
   -webkit-backdrop-filter: var(--blur);
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
   opacity: 0;
-  transform: translateY(-6px) scale(0.98);
-  transform-origin: top right;
+  transform: scale(0.95);
+  transform-origin: top right; /* grows out of its button */
   visibility: hidden;
-  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease), visibility 0s linear 0.25s;
+  transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), visibility 0s linear var(--t-fast);
 }
 
 .lang.open .lang-menu {
   opacity: 1;
   transform: none;
   visibility: visible;
+  transition-duration: var(--t-base), var(--t-base), 0s;
   transition-delay: 0s;
 }
 
@@ -565,6 +567,7 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
+  transition: transform var(--t-base) var(--ease);
 }
 
 .menu-toggle span {
@@ -681,23 +684,12 @@ h3 {
   border-radius: var(--radius-l);
   transform: rotateY(-9deg) rotateX(5deg);
   transform-style: preserve-3d;
-  transition: transform 1.2s var(--ease);
-  animation: float 9s ease-in-out infinite;
+  transition: transform 0.6s var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hero-visual:hover .mock {
     transform: rotateY(-4deg) rotateX(2deg);
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -12px;
   }
 }
 
@@ -745,13 +737,6 @@ h3 {
     radial-gradient(50% 50% at 75% 50%, rgba(63, 224, 189, 0.45), transparent 70%),
     radial-gradient(40% 40% at 55% 80%, rgba(95, 227, 174, 0.5), transparent 70%);
   filter: blur(30px);
-  animation: drift 12s ease-in-out infinite alternate;
-}
-
-@keyframes drift {
-  to {
-    transform: translateX(6%) scale(1.08);
-  }
 }
 
 .m-content {
@@ -825,7 +810,6 @@ h3 {
   border-radius: 18px;
   font-size: 14px;
   line-height: 1.3;
-  animation: float 7s ease-in-out infinite;
 }
 
 .chip strong {
@@ -856,13 +840,11 @@ h3 {
 .chip-1 {
   left: -36px;
   bottom: 18%;
-  animation-delay: -2s;
 }
 
 .chip-2 {
   right: -20px;
   top: 10%;
-  animation-delay: -4.5s;
 }
 
 /* ---------- Services ---------- */
@@ -875,7 +857,7 @@ h3 {
 
 .card {
   padding: 32px;
-  transition: transform 0.5s var(--ease), background 0.5s var(--ease), border-color 0.5s var(--ease);
+  transition: transform var(--t-panel) var(--ease), background-color var(--t-panel) var(--ease), border-color var(--t-panel) var(--ease);
   overflow: hidden;
 }
 
@@ -886,7 +868,7 @@ h3 {
   border-radius: inherit;
   background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(108, 184, 250, 0.12), transparent 45%);
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity var(--t-panel);
   pointer-events: none;
 }
 
@@ -1135,7 +1117,7 @@ h3 {
   border-right: 2px solid var(--text-soft);
   border-bottom: 2px solid var(--text-soft);
   transform: rotate(45deg) translateY(-3px);
-  transition: transform 0.35s var(--ease);
+  transition: transform var(--t-base) var(--ease);
 }
 
 .faq-item[open] summary::after {
@@ -1146,6 +1128,25 @@ h3 {
   margin: 0;
   padding: 0 28px 26px;
   color: var(--muted);
+}
+
+/* Opens and closes smoothly where the browser can do it in CSS; elsewhere it opens at once. */
+@supports (interpolate-size: allow-keywords) {
+  .faq-item {
+    interpolate-size: allow-keywords;
+  }
+
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size var(--t-base) var(--ease), opacity var(--t-fast), content-visibility var(--t-base) allow-discrete;
+  }
+
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
 }
 
 /* ---------- CTA ---------- */
@@ -1228,13 +1229,38 @@ h3 {
 
 /* An animation instead of a transition: afterwards nothing is left that slows down or blocks the hover effect. */
 .js .reveal.visible {
-  animation: reveal 1s var(--ease) var(--delay, 0s) backwards;
+  animation: rise 0.5s var(--ease) var(--delay, 0s) backwards;
 }
 
-@keyframes reveal {
+/* The hero starts by itself, without waiting for the scripts: text first, then the preview, then its two notes. */
+.js:not(.i18n-wait) .hero .reveal,
+.js:not(.i18n-wait) .mock,
+.js:not(.i18n-wait) .chip {
+  opacity: 1;
+  animation: rise 0.6s var(--ease) var(--delay, 0s) backwards;
+}
+
+.mock {
+  --delay: 0.15s;
+}
+
+.chip-1 {
+  --delay: 0.4s;
+}
+
+.chip-2 {
+  --delay: 0.5s;
+}
+
+.i18n-wait .hero-visual {
+  visibility: hidden;
+}
+
+/* "translate" leaves "transform" free for the tilted preview and the hover effect */
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(26px);
+    translate: 0 14px;
   }
 }
 
@@ -1258,7 +1284,7 @@ h3 {
   border-radius: 999px;
   cursor: pointer;
   box-shadow: 0 20px 50px -12px rgba(79, 148, 255, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-  transition: transform 0.4s var(--ease), opacity 0.3s, visibility 0s;
+  transition: transform var(--t-base) var(--ease), opacity var(--t-base), visibility 0s;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1285,7 +1311,7 @@ body.chat-open .chat-launcher {
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px);
-  transition-delay: 0s, 0s, 0.3s;
+  transition-delay: 0s, 0s, var(--t-base);
 }
 
 .chat {
@@ -1304,7 +1330,7 @@ body.chat-open .chat-launcher {
   transform: scale(1.015);
   pointer-events: none;
   visibility: hidden;
-  transition: opacity 0.4s var(--ease), transform 0.5s var(--ease), visibility 0s linear 0.5s;
+  transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease), visibility 0s linear var(--t-base);
   --chat-pad: max(20px, var(--safe-side), calc((100% - 780px) / 2));
 }
 
@@ -1317,7 +1343,7 @@ body.chat-open .chat {
   transform: none;
   pointer-events: auto;
   visibility: visible;
-  transition: opacity 0.4s var(--ease), transform 0.5s var(--ease), visibility 0s;
+  transition: opacity var(--t-panel) var(--ease), transform var(--t-panel) var(--ease), visibility 0s;
 }
 
 .chat-head {
@@ -1384,7 +1410,7 @@ body.chat-open .chat {
   border-radius: 50%;
   color: var(--text-soft);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: transform var(--t-base) var(--ease), background-color var(--t-fast), color var(--t-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1430,7 +1456,7 @@ body.chat-open .chat {
 
 /* Only new entries move in; the rest of the conversation stays still. */
 .chat .enter {
-  animation: msg-in 0.45s var(--ease);
+  animation: msg-in 0.3s var(--ease);
 }
 
 .msg p {
@@ -1777,7 +1803,7 @@ body.chat-open .chat {
   color: #061021;
   background: linear-gradient(120deg, #ffffff, #dce6ff);
   cursor: pointer;
-  transition: transform 0.25s var(--ease), opacity 0.2s;
+  transition: transform var(--t-base) var(--ease), opacity var(--t-fast);
 }
 
 .send-btn:disabled {
@@ -1876,9 +1902,10 @@ body.chat-open .chat {
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     opacity: 0;
-    transform: translateY(-8px);
+    transform: scale(0.97);
+    transform-origin: calc(100% - 32px) 0; /* grows out of the menu button */
     visibility: hidden;
-    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s linear 0.3s;
+    transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), visibility 0s linear var(--t-fast);
   }
 
   .nav-links a {
@@ -1890,6 +1917,7 @@ body.chat-open .chat {
     opacity: 1;
     transform: none;
     visibility: visible;
+    transition-duration: var(--t-base), var(--t-base), 0s;
     transition-delay: 0s;
   }
 
@@ -1912,6 +1940,13 @@ body.chat-open .chat {
   .cards,
   .tiers {
     grid-template-columns: 1fr;
+  }
+
+  /* One below the other: each card starts when it is reached, without waiting for a neighbour */
+  .card,
+  .tier,
+  .step {
+    --delay: 0s !important;
   }
 
   .tier-desc {
@@ -2009,18 +2044,6 @@ body.chat-open .chat {
 
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-
-}
-
 /* ---------- Chat: AI notice before the first message ---------- */
 
 .consent {
@@ -2032,7 +2055,7 @@ body.chat-open .chat {
   background: linear-gradient(170deg, rgba(92, 158, 255, 0.14), rgba(255, 255, 255, 0.04));
   border: 1px solid rgba(128, 194, 246, 0.28);
   box-shadow: var(--shadow);
-  animation: msg-in 0.5s var(--ease);
+  animation: msg-in 0.35s var(--ease);
 }
 
 .consent-icon {
@@ -2118,7 +2141,7 @@ body.chat-open .chat {
   color: var(--text-soft);
   background: transparent;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: transform var(--t-base) var(--ease), background-color var(--t-fast), color var(--t-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2458,5 +2481,126 @@ body.chat-open .chat {
     .nav-links {
       background: #0b1727;
     }
+  }
+}
+
+/* ---------- Press feedback ---------- */
+
+/* Answers the moment the finger touches; letting go returns softly through the transition of the element. */
+.btn:active:not(:disabled),
+.chat-launcher:active,
+.lang-button:active,
+.legal-lang button:active {
+  transform: scale(0.97);
+  transition-duration: var(--t-press);
+}
+
+.menu-toggle:active,
+.icon-btn:active,
+.attach-btn:active:not(:disabled),
+.send-btn:active:not(:disabled),
+.file-remove:active {
+  transform: scale(0.92);
+  transition-duration: var(--t-press);
+}
+
+.lang-menu button:active,
+.nav-links a:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Changing pages ---------- */
+
+/* A short cross-fade between the homepage and the legal pages */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 0.2s;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+/* Nothing moves, grows or bounces any more; short fades stay, because they explain what appeared. */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .chat-body {
+    scroll-behavior: auto;
+  }
+
+  .js .reveal.visible,
+  .js:not(.i18n-wait) .hero .reveal,
+  .js:not(.i18n-wait) .mock,
+  .js:not(.i18n-wait) .chip,
+  .chat .enter,
+  .consent {
+    animation: fade 0.2s ease;
+  }
+
+  .typing span {
+    animation-name: blink;
+  }
+
+  .in_progress .pulse::after {
+    animation: none;
+    opacity: 0.4;
+    transform: none;
+  }
+
+  .lang-menu,
+  .nav-links,
+  .chat,
+  .chat-launcher.away,
+  body.chat-open .chat-launcher,
+  .btn:is(:hover, :active, :active:not(:disabled)),
+  .btn:hover svg,
+  .card:hover,
+  .chat-launcher:is(:hover, :active),
+  .lang-button:active,
+  .legal-lang button:active,
+  .menu-toggle:active,
+  .icon-btn:active,
+  .attach-btn:active:not(:disabled),
+  .send-btn:is(:hover, :active):not(:disabled),
+  .file-remove:active {
+    transform: none;
+  }
+
+  /* Without the shrinking, a press is answered by brightness. */
+  .btn:active,
+  .chat-launcher:active,
+  .send-btn:active,
+  .menu-toggle:active,
+  .icon-btn:active,
+  .lang-button:active {
+    opacity: 0.75;
+  }
+
+  .hero-visual:hover .mock {
+    transform: rotateY(-9deg) rotateX(5deg);
+  }
+
+  .menu-toggle span::before,
+  .menu-toggle span::after,
+  .faq-item summary::after {
+    transition: none;
+  }
+
+  .faq-item::details-content {
+    transition: opacity var(--t-fast);
+  }
+}
+
+@keyframes blink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
   }
 }
