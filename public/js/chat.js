@@ -707,6 +707,13 @@
     state.pendingPrefill = prefillKey || "";
     el.chat.focus({ preventScroll: true });
     if (!state.consented) render(); // nothing to load for the notice
+    else if (!state.loaded && state.sessionId) {
+      const dots = typingNode();
+      dots.classList.add("loading");
+      dots.removeAttribute("aria-label");
+      el.body.replaceChildren(dots);
+      drawn = new Map();
+    }
     loadSession().then(() => {
       render();
       if (!state.consented || !isOpen()) return;
