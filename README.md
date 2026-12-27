@@ -51,13 +51,13 @@ npx wrangler secret put ADMIN_TOKEN      # ein langes, zufälliges Passwort für
 npm run deploy
 ```
 
-Live: **https://nordwave.toni-sagmeister11.workers.dev**. Eine eigene Domain kannst du im Cloudflare-Dashboard verbinden.
+Live: **https://cyavo.toni-sagmeister11.workers.dev**. Eine eigene Domain kannst du im Cloudflare-Dashboard verbinden.
 
 Der Speicher für Gespräche und Bestellungen (`NORDWAVE_KV`) ist bereits angelegt und in `wrangler.toml` eingetragen.
 
 ### API-Key im Dashboard eintragen (ohne Terminal)
 
-Cloudflare-Dashboard → Workers & Pages → **nordwave** → Settings → Variables and Secrets → Add:
+Cloudflare-Dashboard → Workers & Pages → **cyavo** → Settings → Variables and Secrets → Add:
 - `ANTHROPIC_API_KEY` (Typ: Secret): dein Claude-API-Key
 - `ADMIN_TOKEN` (Typ: Secret): ein langes, zufälliges Passwort für den Admin-Zugang
 
