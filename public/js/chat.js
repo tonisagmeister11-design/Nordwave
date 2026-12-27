@@ -37,8 +37,8 @@
   };
 
   const state = {
-    sessionId: localStorage.getItem(SESSION_KEY),
-    consented: localStorage.getItem(CONSENT_KEY) === "1",
+    sessionId: NW.store.get(SESSION_KEY),
+    consented: NW.store.get(CONSENT_KEY) === "1",
     pendingPrefill: "",
     messages: [],
     quote: null,
@@ -46,6 +46,8 @@
     loaded: false,
     sending: false,
     showOrderForm: false,
+    /** What was typed into the order form, so it survives a redraw. */
+    orderDraft: {},
     pollTimer: 0,
     /** Files chosen for the next message: { id, file, url } */
     pending: [],
@@ -113,9 +115,9 @@
       .join("");
   };
 
-  const scrollToBottom = () => {
+  const scrollToBottom = (smooth = true) => {
     requestAnimationFrame(() => {
-      el.body.scrollTop = el.body.scrollHeight;
+      el.body.scrollTo({ top: el.body.scrollHeight, behavior: smooth ? "auto" : "instant" });
     });
   };
 
@@ -137,7 +139,7 @@
 
   const applySession = (data) => {
     state.sessionId = data.sessionId;
-    localStorage.setItem(SESSION_KEY, data.sessionId);
+    NW.store.set(SESSION_KEY, data.sessionId);
     state.messages = data.messages || [];
     state.quote = data.quote || null;
     state.order = data.order || null;
@@ -208,6 +210,9 @@
           onclick: () => {
             state.showOrderForm = true;
             render();
+            const form = el.body.querySelector(".order-form");
+            form.querySelector("input").focus({ preventScroll: true });
+            form.scrollIntoView({ block: "nearest" });
           },
         },
         NW.t("quote.accept"),
@@ -222,19 +227,32 @@
     const terms = h("input", { type: "checkbox", name: "terms" });
     const startNow = h("input", { type: "checkbox", name: "startNow" });
     const submit = h("button", { class: "btn btn-primary", type: "submit" }, NW.t("order.submit"));
+    const draft = state.orderDraft;
+    name.value = draft.name || "";
+    email.value = draft.email || "";
+    terms.checked = Boolean(draft.terms);
+    startNow.checked = Boolean(draft.startNow);
+    /** Shows what is missing and moves the focus there. */
+    const fail = (field, key) => {
+      error.textContent = NW.t(key);
+      field.focus();
+    };
 
     const form = h(
       "form",
       {
         class: "order-form",
         novalidate: true,
+        oninput: () => {
+          state.orderDraft = { name: name.value, email: email.value, terms: terms.checked, startNow: startNow.checked };
+        },
         onsubmit: async (event) => {
           event.preventDefault();
           error.textContent = "";
-          if (!name.value.trim()) return (error.textContent = NW.t("order.errName"));
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return (error.textContent = NW.t("order.errEmail"));
-          if (!terms.checked) return (error.textContent = NW.t("order.errTerms"));
-          if (!startNow.checked) return (error.textContent = NW.t("order.errStartNow"));
+          if (!name.value.trim()) return fail(name, "order.errName");
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return fail(email, "order.errEmail");
+          if (!terms.checked) return fail(terms, "order.errTerms");
+          if (!startNow.checked) return fail(startNow, "order.errStartNow");
           submit.disabled = true;
           try {
             const data = await api("/api/order", {
@@ -250,7 +268,9 @@
             });
             applySession(data);
             state.showOrderForm = false;
+            state.orderDraft = {};
             render();
+            el.chat.focus();
             startPolling();
           } catch (err) {
             error.textContent = errorText(err.message);
@@ -280,6 +300,7 @@
             onclick: () => {
               state.showOrderForm = false;
               render();
+              el.body.querySelector(".quote-card .btn").focus({ preventScroll: true });
             },
           },
           NW.t("order.back"),
@@ -287,7 +308,6 @@
         submit,
       ),
     );
-    requestAnimationFrame(() => name.focus());
     return form;
   };
 
@@ -297,7 +317,7 @@
     if (status === "preview_ready" && order.previewUrl) {
       content.append(h("a", { class: "btn btn-primary", href: order.previewUrl, target: "_blank", rel: "noopener" }, NW.t("status.preview.open")));
     }
-    return h("div", { class: "status-card" }, h("span", { class: "pulse", "aria-hidden": "true" }), content);
+    return h("div", { class: `status-card ${status}` }, h("span", { class: "pulse", "aria-hidden": "true" }), content);
   };
 
   const typingNode = () =>
@@ -329,7 +349,7 @@
             type: "button",
             onclick: () => {
               state.consented = true;
-              localStorage.setItem(CONSENT_KEY, "1");
+              NW.store.set(CONSENT_KEY, "1");
               render();
               applyPrefill();
               el.input.focus();
@@ -340,25 +360,55 @@
       ),
     );
 
+  /** Slot → { key, nodes } of what is currently drawn. */
+  let drawn = new Map();
+
   function render() {
     el.foot.hidden = !state.consented;
     el.reset.hidden = !state.consented;
     el.body.classList.toggle("is-consent", !state.consented);
     if (!state.consented) {
-      el.body.replaceChildren(consentPanel());
+      if (state.drawn !== `consent:${NW.lang}`) el.body.replaceChildren(consentPanel());
+      state.drawn = `consent:${NW.lang}`;
       return;
     }
-    const nodes = messageNodes({ role: "assistant", text: NW.t("chat.welcome") });
-    for (const m of state.messages) nodes.push(...messageNodes(m));
-    if (state.order) nodes.push(statusCard(state.order));
-    else if (state.quote) nodes.push(state.showOrderForm ? orderForm(state.quote) : quoteCard(state.quote));
-    if (state.sending) nodes.push(typingNode());
-    el.body.replaceChildren(...nodes);
-    scrollToBottom();
+
+    // Everything that should be visible, in order. The slot says where it is, the key what it shows.
+    const items = [{ slot: "welcome", key: "", build: () => messageNodes({ role: "assistant", text: NW.t("chat.welcome") }) }];
+    state.messages.forEach((m, i) => {
+      const files = (m.files || []).map((f) => f.localUrl || f.id || f.name);
+      items.push({ slot: `message:${i}`, key: JSON.stringify([m.role, m.text, files]), build: () => messageNodes(m) });
+    });
+    if (state.order) items.push({ slot: "order", key: JSON.stringify(state.order), build: () => [statusCard(state.order)] });
+    else if (state.quote && state.showOrderForm) items.push({ slot: "form", key: state.quote.id, build: () => [orderForm(state.quote)] });
+    else if (state.quote) items.push({ slot: "quote", key: state.quote.id, build: () => [quoteCard(state.quote)] });
+    if (state.sending) items.push({ slot: "typing", key: "", build: () => [typingNode()] });
+
+    // Only what is new or changed is drawn again: nothing flickers, and screen readers read new messages only.
+    const known = drawn;
+    const first = known.size === 0;
+    drawn = new Map();
+    const nodes = items.flatMap(({ slot, key, build }) => {
+      const before = known.get(slot);
+      const fullKey = `${NW.lang}|${key}`;
+      const entry = before && before.key === fullKey ? before : { key: fullKey, nodes: build() };
+      if (!before && !first) entry.nodes.forEach((node) => node.classList.add("enter"));
+      drawn.set(slot, entry);
+      return entry.nodes;
+    });
+    const keep = new Set(nodes);
+    [...el.body.childNodes].forEach((node) => keep.has(node) || node.remove());
+    nodes.forEach((node, i) => {
+      if (el.body.childNodes[i] !== node) el.body.insertBefore(node, el.body.childNodes[i] || null);
+    });
+    state.drawn = "chat";
+    // The history appears at its end at once; only new messages scroll smoothly.
+    scrollToBottom(!first);
   }
 
   const notice = (text) => {
-    el.body.append(h("div", { class: "msg notice", role: "alert" }, text));
+    el.body.querySelectorAll(".notice").forEach((node) => node.remove());
+    el.body.append(h("div", { class: "msg notice enter", role: "alert" }, text));
     scrollToBottom();
   };
 
@@ -369,12 +419,17 @@
     state.loaded = true;
     if (!state.sessionId) return render();
     try {
-      applySession(await api(`/api/session?id=${encodeURIComponent(state.sessionId)}`));
+      const data = await api(`/api/session?id=${encodeURIComponent(state.sessionId)}`);
+      // A message sent in the meantime brings the whole conversation with its answer.
+      if (state.sending) return;
+      applySession(data);
       if (state.order) startPolling();
     } catch (err) {
       if (err.message === "not_found" || err.message === "invalid_session") {
-        localStorage.removeItem(SESSION_KEY);
+        NW.store.set(SESSION_KEY, null);
         state.sessionId = null;
+      } else {
+        state.loaded = false; // connection problem: try again when the chat is opened next time
       }
     }
     render();
@@ -414,6 +469,8 @@
     el.files.replaceChildren(
       ...state.pending.map((item) => {
         const chip = fileChip({ name: item.file.name, size: item.file.size, previewUrl: item.url });
+        if (!item.shown) chip.classList.add("enter");
+        item.shown = true;
         chip.append(
           h(
             "button",
@@ -593,7 +650,8 @@
     } catch (err) {
       state.sending = false;
       state.messages = state.messages.slice(0, -1);
-      el.input.value = text;
+      // Give the text back, but keep what was typed while waiting.
+      el.input.value = [text, el.input.value].filter(Boolean).join("\n");
       state.pending = attached;
       renderPending();
       autoResize();
@@ -632,34 +690,50 @@
     state.pendingPrefill = "";
   }
 
-  const openChat = (prefillKey) => {
+  const isOpen = () => document.body.classList.contains("chat-open");
+  // The page behind the chat can't be reached with the keyboard or a screen reader while the chat is open.
+  const behind = [...document.body.children].filter((node) => node !== el.chat && !["SCRIPT", "CANVAS"].includes(node.tagName));
+  let opener = null;
+
+  const openChat = (prefillKey, button) => {
+    if (isOpen()) return;
+    opener = button || document.activeElement;
     document.body.classList.add("chat-open");
+    behind.forEach((node) => (node.inert = true));
     state.pendingPrefill = prefillKey || "";
+    el.chat.focus({ preventScroll: true });
+    if (!state.consented) render(); // nothing to load for the notice
     loadSession().then(() => {
       render();
-      if (!state.consented) return;
+      if (!state.consented || !isOpen()) return;
       applyPrefill();
       if (window.matchMedia("(pointer: fine)").matches) el.input.focus();
     });
   };
 
   function closeChat() {
+    if (!isOpen()) return;
     document.body.classList.remove("chat-open");
+    behind.forEach((node) => (node.inert = false));
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    opener = null;
   }
 
   document.querySelectorAll("[data-open-chat]").forEach((button) => {
-    button.addEventListener("click", () => openChat(button.dataset.openChat || ""));
+    button.addEventListener("click", () => openChat(button.dataset.openChat || "", button));
   });
   el.close.addEventListener("click", closeChat);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && document.body.classList.contains("chat-open")) closeChat();
+    if (event.key === "Escape" && isOpen()) closeChat();
   });
 
   el.reset.addEventListener("click", () => {
     if (state.sending) return;
-    localStorage.removeItem(SESSION_KEY);
+    NW.store.set(SESSION_KEY, null);
     clearTimeout(state.pollTimer);
-    Object.assign(state, { sessionId: null, messages: [], quote: null, order: null, showOrderForm: false });
+    Object.assign(state, { sessionId: null, messages: [], quote: null, order: null, showOrderForm: false, orderDraft: {} });
+    drawn = new Map();
+    el.body.replaceChildren();
     clearPending(true);
     el.input.value = "";
     autoResize();

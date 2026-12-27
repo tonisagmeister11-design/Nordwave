@@ -14,7 +14,7 @@
     const home = document.getElementById("legal-home");
     if (home) home.textContent = pick === "de" ? "← Startseite" : "← Home";
     const h1 = document.querySelector(`article[data-lang="${pick}"] h1`);
-    if (h1) document.title = `${h1.textContent} — Cyavo`;
+    if (h1) document.title = `${h1.textContent.replace(/\u00ad/g, "")} — Cyavo`;
   };
   for (const button of document.querySelectorAll(".legal-lang button")) button.addEventListener("click", () => show(button.dataset.show));
   show(lang);
