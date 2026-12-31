@@ -1,4 +1,4 @@
-// Cyavo — the living water of the models (WebGL): the glass orbs in the menu and the launch of a new model.
+// Cyavo — the living water of the models (WebGL): the glass orbs in the menu.
 //
 // One hidden WebGL canvas draws everything and copies it into small 2D canvases, because browsers
 // allow only a few WebGL contexts per page. Without WebGL the plain SVG icons stay. Nothing is drawn
@@ -133,105 +133,6 @@
     }
   `;
 
-  // The launch: a swell rolls in, the ball breaks out of the water, light bursts, the sea calms down.
-  const SCENE = `
-    ${COMMON}
-    float surge(float t) { return bell((t - 0.62) / 0.36); }
-
-    float sea(float x, float k, float t) {
-      float s = surge(t - k * 0.05);
-      float away = sqrt(x * x + 0.006); // round at the centre, without a kink
-      float calm = 0.16 + 0.055 * (3.0 - k);
-      float amp = 0.018 + 0.008 * (3.0 - k) + 0.12 * s;
-      return calm + 0.42 * s
-        + amp * sin(x * (2.6 + k * 0.7) - t * (1.1 + k * 0.22) - s * 2.0 + k * 1.9)
-        + amp * 0.4 * sin(x * (6.1 + k) + t * 1.5 + k * 4.0)
-        // rings from the place where the ball came out
-        + 0.035 * exp(-max(t - 1.0, 0.0) * 1.1) * step(1.0, t) * sin(away * 17.0 - (t - 1.0) * 11.0) * exp(-away * 1.2);
-    }
-
-    void main() {
-      vec2 p = vec2((gl_FragCoord.x - 0.5 * uRes.x) / uRes.y, gl_FragCoord.y / uRes.y);
-      float px = 1.0 / uRes.y;
-      float t = uTime;
-
-      float k = clamp((t - 0.72) / 0.95, 0.0, 1.0) - 1.0;
-      float up = 1.0 + 2.2 * k * k * k + 1.2 * k * k; // rises a little too far, then settles
-      vec2 c = vec2(0.0, mix(-0.32, 0.6, up) + 0.014 * sin(t * 1.4) * (k + 1.0));
-      float R = 0.235;
-      vec2 o = (p - c) / R;
-      float r = length(o);
-      float lit = smoothstep(0.95, 1.5, t);
-      float burst = bell((t - 1.42) / 0.2);
-
-      vec3 card = vec3(0.039, 0.086, 0.149);
-      vec3 col = mix(card, vec3(0.03, 0.12, 0.27), smoothstep(0.0, 1.0, p.y));
-
-      // light behind the ball, with slowly turning rays
-      float a = atan(o.y, o.x);
-      float rays = 0.5 + 0.5 * sin(a * 7.0 + t * 0.35) * sin(a * 11.0 - t * 0.5);
-      col += mix(uMid, uLight, 0.3) * exp(-max(r - 0.8, 0.0) * 0.85) * (0.34 + 0.4 * rays * smoothstep(0.9, 2.0, r)) * lit;
-      col += mix(uLight, vec3(1.0), 0.4) * burst * exp(-r * 0.75) * 0.95;
-
-      // rings of light
-      for (int i = 0; i < 2; i++) {
-        float s = t - 1.36 - float(i) * 0.2;
-        float d = abs(r - 0.9 - s * (5.2 - float(i) * 1.5));
-        col += uLight * exp(-d * 9.0) * step(0.0, s) * smoothstep(0.95, 0.0, s) * (0.75 - 0.3 * float(i));
-      }
-
-      // dust of light, rising
-      for (int i = 0; i < 16; i++) {
-        float n = float(i);
-        float s = fract(t * (0.05 + 0.06 * hash(n)) + hash(n + 40.0));
-        vec2 m = vec2((hash(n + 7.0) - 0.5) * 2.0 + 0.04 * sin(t + n), 0.15 + s * 0.9);
-        float tw = 0.5 + 0.5 * sin(t * 3.0 + n * 2.4);
-        col += uLight * exp(-length(p - m) * 150.0) * sin(s * 3.1416) * tw * lit * 1.4;
-      }
-
-      // water behind the ball
-      for (int i = 0; i < 2; i++) {
-        float n = float(i);
-        float d = p.y - sea(p.x, n, t);
-        float water = smoothstep(px, -px, d);
-        col = mix(col, mix(uDeep * 0.55, uMid * 0.55, n * 0.5 + 0.3), water * 0.7);
-        col += mix(uMid, uLight, 0.5) * exp(-abs(d) * 60.0) * water * 0.5;
-      }
-
-      vec4 b = orb(o, t, px / R) * smoothstep(0.6, 0.85, t);
-      col = col * (1.0 - b.a) + b.rgb;
-
-      // spray
-      for (int i = 0; i < 22; i++) {
-        float n = float(i);
-        float s = t - 0.92 - 0.12 * hash(n + 20.0);
-        if (s > 0.0 && s < 1.5) {
-          vec2 v = vec2((hash(n + 1.0) - 0.5) * 2.5, 0.95 + 0.95 * hash(n + 2.0));
-          vec2 m = vec2((hash(n + 3.0) - 0.5) * 0.35, 0.3) + v * s - vec2(0.0, 1.55 * s * s);
-          float size = (0.006 + 0.013 * hash(n + 4.0)) * (1.0 - 0.45 * s);
-          float d = length((p - m) * vec2(1.0, 0.85));
-          col = mix(col, mix(uMid, vec3(1.0), 0.55), smoothstep(size + px, size - px, d));
-          col += uLight * exp(-max(d - size, 0.0) * 70.0) * 0.3;
-        }
-      }
-
-      // water in front of the ball, with its light on it
-      for (int i = 2; i < 4; i++) {
-        float n = float(i);
-        float d = p.y - sea(p.x, n, t);
-        float water = smoothstep(px, -px, d);
-        vec3 body = mix(uDeep * 0.8, uMid * 0.85, 0.35 + 0.3 * sin(p.x * 2.0 + t * 0.6 + n));
-        float path = exp(-abs(p.x + 0.02 * sin(p.y * 90.0 + t * 4.0)) * 7.0) * lit;
-        body += uLight * path * (0.3 + 0.35 * sin(p.y * 120.0 - t * 5.0));
-        col = mix(col, body, water * (0.62 + 0.1 * n));
-        col += mix(uLight, vec3(1.0), 0.35) * exp(-abs(d) * 75.0) * water * 0.75;
-      }
-
-      col = mix(col, card, smoothstep(0.17, 0.0, p.y)); // runs into the card
-      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-    }
-  `;
-
   // ---------- WebGL ----------
 
   let gl = null;
@@ -268,8 +169,7 @@
     gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
     if (!gl) return false;
     const orb = build(ORB);
-    const scene = build(SCENE);
-    if (!orb || !scene) return false;
+    if (!orb) return false;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -278,24 +178,21 @@
       programs = false; // back to the plain icons
       for (const item of drawn) item.host.classList.remove("live");
     });
-    programs = { orb, scene };
+    programs = { orb };
     return true;
   };
 
   // ---------- What is drawn ----------
 
-  /** @type {Set<{host: HTMLElement, canvas: HTMLCanvasElement, look: object, scene: boolean, when: () => boolean, clock: number, stir: number, pulse: number}>} */
+  /** @type {Set<{host: HTMLElement, canvas: HTMLCanvasElement, look: object, when: () => boolean, clock: number, stir: number, pulse: number}>} */
   const drawn = new Set();
   let frame = 0;
   let last = 0;
-  let late = 0; // frames that came too late
-  let sharpness = 1.75;
 
   const paint = (item) => {
-    const { canvas, look, scene } = item;
+    const { canvas, look } = item;
     if (!canvas.clientWidth) return;
-    // The scene is soft and large: fewer pixels are enough. The small balls need every one.
-    const scale = Math.min(window.devicePixelRatio || 1, scene ? sharpness : 3);
+    const scale = Math.min(window.devicePixelRatio || 1, 3);
     const width = Math.round(canvas.clientWidth * scale);
     const height = Math.round(canvas.clientHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
@@ -308,7 +205,7 @@
       source.height = Math.max(source.height, height);
     }
     gl.viewport(0, 0, width, height);
-    const { program, uniforms } = scene ? programs.scene : programs.orb;
+    const { program, uniforms } = programs.orb;
     gl.useProgram(program);
     gl.uniform2f(uniforms.uRes, width, height);
     gl.uniform1f(uniforms.uTime, item.clock);
@@ -328,11 +225,6 @@
     frame = 0;
     if (!programs) return;
     const step = last ? Math.min((now - last) / 1000, 0.05) : 0;
-    // On slow devices the launch gets coarser instead of jerky.
-    if (step > 0.03 && sharpness > 0.8 && ++late > 8) {
-      late = 0;
-      sharpness -= 0.35;
-    }
     last = now;
     let busy = false;
     for (const item of drawn) {
@@ -342,11 +234,11 @@
       }
       if (!item.when()) continue;
       busy = true;
-      const stirred = !item.scene && item.host.closest("button")?.matches(":hover, :focus-visible, :active");
+      const stirred = item.host.closest("button")?.matches(":hover, :focus-visible, :active");
       const goal = item.pulse < 0.5 ? 1 : stirred ? 0.7 : 0;
       item.stir += (goal - item.stir) * Math.min(1, step * 7);
       item.pulse += step;
-      item.clock += step * (item.scene ? 1 : 0.85 + 0.55 * item.look.energy + 1.6 * item.stir);
+      item.clock += step * (0.85 + 0.55 * item.look.energy + 1.6 * item.stir);
       paint(item);
     }
     if (busy && !reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(tick);
@@ -367,7 +259,7 @@
       canvas.className = "live-water";
       canvas.setAttribute("aria-hidden", "true");
       host.append(canvas);
-      item = { host, canvas, scene: false, clock: 20, stir: 0, pulse: 9, ...options };
+      item = { host, canvas, clock: 20, stir: 0, pulse: 9, ...options };
       drawn.add(item);
     }
     item.look = LOOKS[id];
@@ -385,11 +277,6 @@
       const item = find(host);
       if (item && !reducedMotion.matches) item.pulse = 0;
       wake();
-    },
-    /** Plays the launch from the beginning. With reduced motion it shows the calm sea at the end. */
-    launch(host, id) {
-      const item = add(host, id, { scene: true, when: () => host.open });
-      if (item) item.clock = reducedMotion.matches ? 8 : 0;
     },
   };
 

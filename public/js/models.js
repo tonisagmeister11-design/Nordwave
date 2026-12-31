@@ -1,4 +1,4 @@
-// Cyavo — the model for the website: menu in the chat, and the notice about the new one.
+// Cyavo — the model for the website: menu in the chat.
 
 (() => {
   const NW = window.NW;
@@ -10,9 +10,6 @@
   ];
   const DEFAULT = "swell-5.2";
   const CHOICE_KEY = "nw-model";
-  const NEWS_KEY = "nw-news";
-  /** Change this with the next announcement, then everyone sees it once. */
-  const NEWS_ID = "swell-5.2";
 
   // ---------- Icons ----------
 
@@ -137,47 +134,4 @@
   document.addEventListener("nw:chat", () => setOpen(false));
   document.addEventListener("nw:lang", draw);
   draw();
-
-  // ---------- The new model, shown once ----------
-
-  const news = document.getElementById("news");
-  drawIcon(document.getElementById("news-icon"), NEWS_ID);
-
-  const closeNews = () => {
-    if (!news.open) return;
-    news.classList.add("leaving");
-    setTimeout(() => {
-      news.classList.remove("leaving");
-      news.close();
-    }, 180);
-  };
-
-  const showNews = () => {
-    if (!news.showModal || document.body.classList.contains("chat-open") || NW.store.get(NEWS_KEY) === NEWS_ID) return;
-    NW.store.set(NEWS_KEY, NEWS_ID);
-    // Without storage it would come back on every visit: leave it out.
-    if (NW.store.get(NEWS_KEY) !== NEWS_ID) return;
-    news.showModal();
-    NW.orbs?.launch(news, NEWS_ID);
-    news.focus({ preventScroll: true }); // the card, not one of its buttons
-  };
-
-  document.getElementById("news-later").addEventListener("click", closeNews);
-  document.getElementById("news-try").addEventListener("click", () => {
-    choose(NEWS_ID);
-    news.close();
-    document.querySelector(".hero [data-open-chat]").click();
-  });
-  news.addEventListener("click", (event) => {
-    if (event.target === news) closeNews(); // beside the card
-  });
-  news.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    closeNews();
-  });
-
-  // First the page, then the news.
-  const later = () => setTimeout(showNews, 1100);
-  if (document.readyState === "complete") later();
-  else window.addEventListener("load", later);
 })();
