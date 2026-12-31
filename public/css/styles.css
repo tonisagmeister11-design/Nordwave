@@ -1027,6 +1027,11 @@ h3 {
 }
 
 .tier .btn {
+  height: auto;
+  min-height: 52px;
+  padding: 8px 18px;
+  line-height: 1.25;
+  white-space: normal;
   margin-top: auto;
   width: 100%;
 }
@@ -1685,18 +1690,22 @@ body.chat-open .chat {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.form-actions {
-  flex-wrap: wrap;
-}
-
+/* Long labels may take two lines on narrow screens. */
 .form-actions .btn {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
-  padding: 0 20px;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 18px;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
 }
 
 .form-actions .btn-primary {
@@ -1715,9 +1724,8 @@ body.chat-open .chat {
   color: var(--text-soft);
 }
 
-.status-card .btn {
-  margin-top: 12px;
-  height: 40px;
+.status-card .form-actions {
+  margin-top: 14px;
 }
 
 .pulse {

@@ -62,19 +62,25 @@ export interface Order {
   createdAt: number;
   updatedAt: number;
   status: OrderStatus;
-  name: string;
-  email: string;
+  /** Known once the customer accepts the offer; a preview is built without them. */
+  name?: string;
+  email?: string;
   lang: string;
+  /** Scope and price. The customer sees the price only after approving the preview. */
   quote: Quote;
+  /** When the customer said they like the current preview: from then on they see the offer. */
+  previewApprovedAt?: number;
   /** The model the customer chose for the current version of the website. */
   siteModel?: SiteModel;
   previewUrl?: string;
   build?: BuildState;
+  /** When the chat was saved before the current build: the build waits until it can read that version. */
+  sessionSavedAt?: number;
   /** All change requests of the customer, oldest first. */
   changeLog?: string[];
   /** What the latest preview contains, in the customer's words. */
   previewSummary?: string;
-  /** When the customer accepted the terms and asked us to start right away (proof for the right of withdrawal). */
+  /** When the customer accepted the offer and the terms and asked for immediate delivery (proof for the right of withdrawal). */
   termsAcceptedAt?: number;
   startNowRequestedAt?: number;
 }
@@ -111,7 +117,15 @@ export interface Session {
   /** Files the customer sent; the originals are stored in KV. */
   files?: StoredFile[];
   quote?: Quote;
-  order?: { id: string; status: OrderStatus; previewUrl?: string };
+  order?: {
+    id: string;
+    status: OrderStatus;
+    previewUrl?: string;
+    /** The customer likes the preview: the offer is shown. */
+    approved?: boolean;
+    /** The offer was accepted: this is a binding order. */
+    accepted?: boolean;
+  };
   /** The last message the browser sent and our answer, so a resent message is not answered twice. */
   lastRequest?: { id: string; reply: string; newQuote: boolean };
 }

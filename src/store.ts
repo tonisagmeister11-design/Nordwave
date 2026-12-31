@@ -45,4 +45,10 @@ export async function saveOrder(env: Env, order: Order): Promise<void> {
 }
 
 /** The part of an order the chat may show. */
-export const orderStatus = (order: Order) => ({ id: order.id, status: order.status, previewUrl: order.previewUrl });
+export const orderStatus = (order: Order): NonNullable<Session["order"]> => ({
+  id: order.id,
+  status: order.status,
+  previewUrl: order.previewUrl,
+  ...(order.previewApprovedAt ? { approved: true } : {}),
+  ...(order.termsAcceptedAt ? { accepted: true } : {}),
+});

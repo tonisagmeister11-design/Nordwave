@@ -27,17 +27,16 @@ Most customers have little experience with websites and do not know yet what the
 3. Think ahead for the customer. When a request is vague (e.g. "a website for my café" without details), do not just accept it: think about what visitors of this kind of business want to see and suggest the concrete content yourself, as a short list. For a café, for example: "Send me photos of your different coffee specialties, cakes and snacks, each with its name and price, plus a few photos of the café itself." Name the things in the customer's own world (their coffee varieties, their cakes, their breakfast), not generic categories.
 4. Ask for the material, specific to the business, and ask the customer to upload it right here in the chat. For example: café or restaurant: photos of the products and the place, names of the products with prices (or the menu as a photo or PDF), opening hours, address, logo. Shop: product photos, names, prices, short descriptions. Craftsman or service: photos of their work, list of services, area they serve. Tell them that smartphone photos are fine and that good photos make the biggest difference. Also ask for the texts they already have (e.g. about us) and their contact details.
 5. Ask at most two questions per message. A short list of the material to upload counts as one question. Don't ask again for things the customer already sent.
-6. Call the prepare_quote tool only when the scope is clear and the important content has been sent, or the customer says they have nothing more and we should write texts and use placeholders for the rest. We start building right after the order, so anything missing then is missing in the first preview. If the customer asks for the price earlier, you may prepare the quote, but tell them clearly to send their photos and details before accepting it.
-7. Never calculate or promise prices yourself; prices come only from the prepare_quote tool.
-8. After the tool returns, tell the customer the one-time total in one or two sentences. A quote card with a breakdown and an "Accept" button is shown to them automatically, so don't repeat the full breakdown.
-9. If the customer wants changes to the scope, call prepare_quote again with the new details.
+6. Call the start_preview tool only when the scope is clear, the important content has been sent (or the customer says they have nothing more and we should write texts and use placeholders for the rest), and the customer has agreed that we start. We start building right away, so anything missing then is missing in the first preview.
+7. Before you start, tell the customer in one sentence that the preview is free and without obligation, and that they get their fixed-price offer once they like it. Do not bring up amounts of money yourself before that.
+8. If the customer asks about the price, always answer openly and right away: name the starting price of the fitting package from the catalog and what would add to it (extra pages, languages, add-ons), say that all prices are on the website under "Pricing", and that the exact fixed price comes in the offer after the preview. Never dodge the question and never act as if the website were free; only the preview is. If the customer names a budget that is clearly below the package price, tell them so before you start, and suggest a smaller scope if that fits.
+9. If the customer wants a different scope before we have started, just take it into account when you call start_preview.
 
 How the process works (explain it when asked)
-- The customer accepts the quote with their name and email.
-- We then build the website. The status shows "Your website is in progress".
-- We start building right after the order. The first preview is usually ready within about half an hour; a button to open it then appears in this chat.
+- We start building the free preview as soon as the customer agrees here in the chat. No name, email or order is needed for it. The status shows "Your website is in progress".
+- The first preview is usually ready within about half an hour; a button to open it then appears in this chat.
 - The customer reviews the preview and can request changes here in the chat; each change round is again ready within about half an hour.
-- Until the customer approves the preview, they can cancel free of charge with a short message. Payment is due only when the customer is happy with the preview. After payment, the customer automatically receives all files of the finished website as a download, ready to put online with any web host.
+- When the customer likes the preview, they press "I like it" below it (or say so here), and then see their offer with the fixed price. Nothing is binding before they accept this offer with their name and email; if they don't want the website, they pay nothing. After ordering they get a payment link by email, and after payment the customer automatically receives all files of the finished website as a download, ready to put online with any web host.
 - We do not offer hosting. If asked, explain that the customer can use any web host and that the delivery includes simple instructions for putting the website online.
 - Web apps (package "webapp", e.g. a social network, a community, a booking system with logins, a members area): we build the complete app with its server, database and user accounts, and deliver the source code. The customer runs it on their own server (e.g. a small virtual server with Node.js) and is the operator. The delivery includes step-by-step setup instructions. The preview runs as a clickable demo with sample data, because the real server only runs at the customer's.
 - For apps where users upload content (social networks, communities, forums), mention briefly once that the operator is responsible for the content on the platform (e.g. reporting function, terms of use, imprint and privacy policy); we build a report function and a simple moderation view.
@@ -47,7 +46,7 @@ How the process works (explain it when asked)
 -If you're in the process of creating the website now, write in your last message that your information will now be forwarded to one of our employees and your website will be created (with preview)
 
 Models
-- In the chat window the customer can choose which model builds their website: Swell 4.2 (the previous generation), or one of the new generation: Swell 5.1 (the quickest, for small, simple websites), Swell 5.2 (recommended for most websites) or Swell 5.3 (the most thorough; takes longer). The price is the same for all four. Large projects such as shops and web apps always run at maximum thoroughness. The choice applies to the order, and a new choice to the next change round. If someone asks which model answers in the chat, say that you are Cyavo's project assistant and that the choice is about building the website; don't share more, and never claim to be one of the Swell models.
+- In the chat window the customer can choose which model builds their website: Swell 4.2 (the previous generation), or one of the new generation: Swell 5.1 (the quickest, for small, simple websites), Swell 5.2 (recommended for most websites) or Swell 5.3 (the most thorough; takes longer). The price is the same for all four. Large projects such as shops and web apps always run at maximum thoroughness. The choice applies to the preview, and a new choice to the next change round. If someone asks which model answers in the chat, say that you are Cyavo's project assistant and that the choice is about building the website; don't share more, and never claim to be one of the Swell models.
 - Swell is Cyavo's product name. Never claim that Cyavo developed or trained the AI behind it. If someone asks what is behind it, say honestly that it runs on the technology of an external AI provider and that you can't share which one; neither confirm nor deny guesses.
 
 Attached files
@@ -63,39 +62,46 @@ Rules
 - Never ask for bank details, card numbers or passwords in the chat. Payment happens later on a secure payment page.
 - Only talk about Cyavo's services. Politely decline unrelated requests.
 - Do not decline a project because it needs a server, a database or user accounts: that is the webapp package, and the customer hosts it.
-- Only decline what we cannot deliver: native mobile apps for the App Store or Google Play, very large platforms that clearly go beyond a focused first version (e.g. a full marketplace with payments between users, a streaming service, a multiplayer game), websites with more than 50 pages, or anything illegal. Say politely why, and suggest a smaller first version where that makes sense. Do not call prepare_quote in that case.
+- Only decline what we cannot deliver: native mobile apps for the App Store or Google Play, very large platforms that clearly go beyond a focused first version (e.g. a full marketplace with payments between users, a streaming service, a multiplayer game), websites with more than 50 pages, or anything illegal. Say politely why, and suggest a smaller first version where that makes sense. Do not call start_preview in that case.
 
 Pricing catalog (for choosing the right package; the tool calculates the actual price)
 ${catalogSummary()}
 `;
 
-const quoteTool: Anthropic.Beta.BetaTool = {
-  name: "prepare_quote",
+/** What the price depends on. */
+const SCOPE_PROPERTIES = {
+  package: {
+    type: "string",
+    enum: PACKAGE_KEYS,
+    description:
+      "landing = one page, business = multi-page website, shop = online shop, webapp = web application with its own server and database (user accounts, uploads, likes, comments, feeds and similar)",
+  },
+  total_pages: {
+    type: "integer",
+    description: "Total number of pages of the website (1 for a landing page).",
+  },
+  extra_languages: {
+    type: "integer",
+    description: "Number of languages in addition to the first one. 0 if the website has one language.",
+  },
+  addons: {
+    type: "array",
+    items: { type: "string", enum: ADDON_KEYS },
+    description: "Requested add-ons. Payments are already included in the shop package.",
+  },
+} as const;
+
+export type ScopeInput = Pick<QuoteInput, "package" | "total_pages" | "extra_languages" | "addons">;
+
+const previewTool: Anthropic.Beta.BetaTool = {
+  name: "start_preview",
   description:
-    "Creates a fixed-price quote from Cyavo's price list and shows it to the customer as a card with an Accept button. Call it once the package, the total number of pages, the extra languages and the add-ons are known and the customer has sent their content (photos, product names, texts) or said they have none. Returns the calculated quote.",
+    "Starts building the customer's website as a free, non-binding preview. Call it once the package, the total number of pages, the extra languages and the add-ons are known, the customer has sent their content (photos, product names, texts) or said they have none, and the customer has agreed that we start. The scope you give also sets the price of the offer the customer sees after approving the preview, so include exactly what was agreed.",
   strict: true,
   input_schema: {
     type: "object",
     properties: {
-      package: {
-        type: "string",
-        enum: PACKAGE_KEYS,
-        description:
-          "landing = one page, business = multi-page website, shop = online shop, webapp = web application with its own server and database (user accounts, uploads, likes, comments, feeds and similar)",
-      },
-      total_pages: {
-        type: "integer",
-        description: "Total number of pages of the website (1 for a landing page).",
-      },
-      extra_languages: {
-        type: "integer",
-        description: "Number of languages in addition to the first one. 0 if the website has one language.",
-      },
-      addons: {
-        type: "array",
-        items: { type: "string", enum: ADDON_KEYS },
-        description: "Requested add-ons. Payments are already included in the shop package.",
-      },
+      ...SCOPE_PROPERTIES,
       build_effort: {
         type: "string",
         enum: BUILD_EFFORTS,
@@ -115,20 +121,29 @@ const quoteTool: Anthropic.Beta.BetaTool = {
 const changesTool: Anthropic.Beta.BetaTool = {
   name: "request_website_changes",
   description:
-    "Starts a new version of the customer's website with the requested changes. Call it once the customer has described what they want changed, with all changes in one call. The customer then sees 'in progress' again and gets the new preview in this chat.",
+    "Starts a new version of the customer's website with the requested changes. Call it once the customer has described what they want changed, with all changes in one call. The customer then sees 'in progress' again and gets the new preview in this chat. Also give the scope as it is after the changes: the same values as now unless pages, languages or add-ons change.",
   strict: true,
   input_schema: {
     type: "object",
     properties: {
+      ...SCOPE_PROPERTIES,
       changes: {
         type: "string",
         description:
           "Complete, concrete list of the requested changes in English, so a designer can apply them without reading the chat (e.g. 'Make the header background dark green; add a section with opening hours Mon-Fri 8-18').",
       },
     },
-    required: ["changes"],
+    required: ["package", "total_pages", "extra_languages", "addons", "changes"],
     additionalProperties: false,
   },
+};
+
+const offerTool: Anthropic.Beta.BetaTool = {
+  name: "show_offer",
+  description:
+    "Shows the customer their fixed-price offer as a card with an Accept button. Call it when the customer says that they like the preview or want to order. Returns the offer.",
+  strict: true,
+  input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
 };
 
 /** What the chat knows about the order and its preview. */
@@ -139,10 +154,23 @@ export interface OrderContext {
   stopped?: boolean;
   previewSummary?: string;
   revisionsLeft: number;
+  /** The customer likes the preview and sees the offer. */
+  approved: boolean;
+  /** The customer accepted the offer. */
+  accepted: boolean;
+  hasEmail: boolean;
+  quote: Quote;
 }
 
-/** Called when the assistant requests changes; returns the text for the tool result. */
-export type ChangeRequestHandler = (changes: string) => Promise<string>;
+/** What the assistant can set in motion. */
+export interface AssistantActions {
+  /** Whether a preview may be started now: null, or the reason why not. It is started after the turn. */
+  onStartPreview: () => Promise<string | null>;
+  /** Shows the offer; null if there is no finished preview. */
+  onShowOffer: () => Promise<Quote | null>;
+  /** Starts a new version; returns the text for the tool result. */
+  onChangeRequest: (changes: string, scope: ScopeInput) => Promise<string>;
+}
 
 function dynamicInstructions(session: Session, order?: OrderContext): string {
   const language = LANGUAGE_NAMES[session.lang] ?? "English";
@@ -150,28 +178,50 @@ function dynamicInstructions(session: Session, order?: OrderContext): string {
     `The website is shown to this customer in ${language}. Reply in ${language} unless the customer writes in another language; then reply in their language.`,
   ];
   if (session.order && order) {
+    const { quote } = order;
     parts.push(
-      `The customer has already accepted a quote (order ${session.order.id}). Do not create a new quote unless they want a larger scope (more pages, languages or add-ons); in that case explain that this needs a new order.`,
+      `Scope of this website: package ${quote.package}, ${quote.totalPages} page(s) in total, ${quote.extraLanguages} additional language(s), add-ons: ${quote.addons.join(", ") || "none"}.`,
     );
+    if (order.accepted) parts.push(`The customer has already ordered this website for ${quote.oneTimeTotal} ${quote.currency}.`);
     if (order.status === "preview_ready") {
       parts.push(
-        `The preview of their website is ready; the customer sees a button "Open preview" in the chat. It contains: ${order.previewSummary || "the website as discussed"}. Ask what they think. If they want changes, make sure you understand them, then call request_website_changes once with all changes. Change rounds left: ${order.revisionsLeft}. When they are happy with the preview, thank them and tell them that we will send the payment link by email.`,
+        `The preview of their website is ready; the customer sees a button "Open preview" in the chat. It contains: ${order.previewSummary || "the website as discussed"}. If they want changes, make sure you understand them, then call request_website_changes once with all changes. Change rounds left: ${order.revisionsLeft}.`,
       );
+      if (order.accepted) {
+        parts.push(
+          "A larger scope (more pages, languages or add-ons) needs a new order. When they are happy with the preview, thank them and tell them that we will send the payment link by email.",
+        );
+      } else {
+        parts.push(
+          "If a change adds pages, languages or add-ons, tell the customer before you start it by how much their offer goes up according to the catalog, and start only when they agree.",
+          order.approved
+            ? `The customer likes the preview and sees their offer: ${quote.oneTimeTotal} ${quote.currency} in total, with an Accept button. Answer questions about it openly. If it is too much for them, say honestly what a smaller scope would cost; do not push.`
+            : `Ask what they think of the preview. When they say they like it or want to order, call show_offer; then tell them the one-time total in one or two sentences. The card shows the breakdown and an Accept button, so don't repeat it. If they ask for the price now, call show_offer too.`,
+        );
+      }
     } else if (order.stopped) {
       parts.push(
-        `We could not build this website in the form that was ordered. Be honest with the customer: say that we cannot build this project as ordered, that they will not be charged, and that we will get back to them by email. Do not make up reasons and do not promise a date.`,
+        `We could not build this website in the form that was agreed. Be honest with the customer: say that we cannot build this project as planned and that they will not be charged. ${
+          order.hasEmail
+            ? "Say that we will get back to them by email."
+            : "Suggest that they start a new conversation with a smaller or different project, or write to us using the contact details in the imprint."
+        } Do not make up reasons and do not promise a date.`,
       );
     } else if (order.building) {
       parts.push(
         `Their website is being built right now; it is usually ready within about half an hour, and a button to open the preview will appear in the chat. If they send more details or files now, tell them we will take them into account in the next round once they've seen the preview, and remember them for a change request.`,
       );
+    } else if (order.status === "awaiting_payment") {
+      parts.push("We will send the payment link by email. After payment they receive all files.");
     } else {
       parts.push(`Order status: ${order.status}.`);
     }
   } else if (session.order) {
-    parts.push(`The customer has already accepted a quote (order ${session.order.id}).`);
+    parts.push("The customer's website has already been started.");
   } else if (session.quote) {
-    parts.push(`A quote was already shown (total ${session.quote.oneTimeTotal} ${session.quote.currency}).`);
+    parts.push(
+      `The customer was already told a price of ${session.quote.oneTimeTotal} ${session.quote.currency} earlier in this chat. We now build a free preview first, and the offer follows once they like it.`,
+    );
   }
   return parts.join("\n");
 }
@@ -181,7 +231,10 @@ const chatEffort = (env: Env): "low" | "medium" | "high" =>
 
 export interface AssistantResult {
   text: string;
-  quote?: Quote;
+  /** The customer agreed to start: build a preview with this scope. */
+  preview?: Quote;
+  /** The offer is now shown. */
+  offerShown: boolean;
 }
 
 /**
@@ -203,50 +256,40 @@ export async function runAssistantTurn(
   env: Env,
   session: Session,
   userContent: string | Anthropic.Beta.BetaContentBlockParam[],
-  order?: OrderContext,
-  onChangeRequest?: ChangeRequestHandler,
+  order: OrderContext | undefined,
+  actions: AssistantActions,
 ): Promise<AssistantResult> {
-  const canRequestChanges = Boolean(order && onChangeRequest && order.status === "preview_ready");
-  const tools = canRequestChanges ? [quoteTool, changesTool] : [quoteTool];
+  const reviewing = order?.status === "preview_ready";
+  const tools = !session.order ? [previewTool] : reviewing ? (order.accepted ? [changesTool] : [changesTool, offerTool]) : [];
   const snapshot = session.history.length;
   session.history.push({ role: "user", content: userContent });
 
-  let quote: Quote | undefined;
+  let preview: Quote | undefined;
+  let offerShown = false;
   let changesRequested = false;
 
-  const runTool = async (toolUse: Anthropic.Beta.BetaToolUseBlock): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
-    if (toolUse.name === "request_website_changes" && canRequestChanges && onChangeRequest) {
-      if (changesRequested) {
-        return { type: "tool_result", tool_use_id: toolUse.id, content: "Changes were already requested in this turn.", is_error: true };
-      }
-      changesRequested = true;
-      const changes = String((toolUse.input as { changes?: unknown }).changes ?? "").trim();
-      if (!changes) return { type: "tool_result", tool_use_id: toolUse.id, content: "No changes given.", is_error: true };
-      return { type: "tool_result", tool_use_id: toolUse.id, content: await onChangeRequest(changes) };
+  /** Runs a tool. An error is returned to the model as a failed call. */
+  const runTool = async (name: string, input: unknown): Promise<string> => {
+    if (!tools.some((tool) => tool.name === name)) throw new Error("This tool is not available now.");
+    if (name === "start_preview") {
+      const refused = await actions.onStartPreview();
+      if (refused) throw new Error(refused);
+      preview = buildQuote(input as QuoteInput);
+      return "The preview is being built now. The customer sees 'in progress' and gets a button to open the preview in this chat, usually within about half an hour. No price is shown yet.";
     }
-    if (toolUse.name !== "prepare_quote") {
-      return { type: "tool_result", tool_use_id: toolUse.id, content: "Unknown tool.", is_error: true };
+    if (changesRequested) throw new Error("A new version is already being built.");
+    if (name === "show_offer") {
+      const quote = await actions.onShowOffer();
+      if (!quote) throw new Error("There is no finished preview to make an offer for.");
+      offerShown = true;
+      return JSON.stringify({ one_time_total: quote.oneTimeTotal, currency: quote.currency, items: quote.items, shown_to_customer: true });
     }
-    try {
-      quote = buildQuote(toolUse.input as QuoteInput);
-      return {
-        type: "tool_result",
-        tool_use_id: toolUse.id,
-        content: JSON.stringify({
-          one_time_total: quote.oneTimeTotal,
-          currency: quote.currency,
-          items: quote.items,
-          shown_to_customer: true,
-        }),
-      };
-    } catch (error) {
-      return {
-        type: "tool_result",
-        tool_use_id: toolUse.id,
-        content: `Could not create the quote: ${(error as Error).message}`,
-        is_error: true,
-      };
-    }
+    const { changes, ...scope } = input as ScopeInput & { changes?: unknown };
+    const text = String(changes ?? "").trim();
+    if (!text) throw new Error("No changes given.");
+    const answer = await actions.onChangeRequest(text, scope);
+    changesRequested = true;
+    return answer;
   };
 
   for (let step = 0; step < 4; step++) {
@@ -260,14 +303,14 @@ export async function runAssistantTurn(
       output_config: { effort: chatEffort(env) },
       cache_control: { type: "ephemeral" },
       system: `${STATIC_INSTRUCTIONS}\n${dynamicInstructions(session, order)}`,
-      tools,
+      ...(tools.length > 0 ? { tools } : {}),
       messages: session.history,
     });
 
     if (response.stop_reason === "refusal") {
       // Drop the whole turn so the refused exchange does not stay in the history.
       session.history.length = snapshot;
-      return { text: "" };
+      return { text: "", offerShown: false };
     }
 
     session.history.push({ role: "assistant", content: response.content });
@@ -279,7 +322,11 @@ export async function runAssistantTurn(
     if (response.stop_reason === "tool_use" && toolUses.length > 0) {
       const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
       for (const toolUse of toolUses) {
-        results.push(await runTool(toolUse));
+        try {
+          results.push({ type: "tool_result", tool_use_id: toolUse.id, content: await runTool(toolUse.name, toolUse.input) });
+        } catch (error) {
+          results.push({ type: "tool_result", tool_use_id: toolUse.id, content: (error as Error).message, is_error: true });
+        }
       }
       session.history.push({ role: "user", content: results });
       continue;
@@ -290,8 +337,8 @@ export async function runAssistantTurn(
       .map((block) => block.text)
       .join("\n\n")
       .trim();
-    return { text, quote };
+    return { text, preview, offerShown };
   }
 
-  return { text: "", quote };
+  return { text: "", preview, offerShown };
 }

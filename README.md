@@ -9,15 +9,16 @@ Website für Cyavo: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden dauerhaft gespeichert und sind für den Bau der Website abrufbar.
 - **Web-Apps zum Selbst-Hosten** (Paket `webapp`, z. B. soziale Netzwerke, Mitgliederbereiche, Buchungssysteme mit Login): Cyavo baut die komplette App mit Server (Node.js), Datenbank (SQLite) und Benutzerkonten und liefert den Quellcode samt Einrichtungsanleitung. Der Kunde betreibt sie auf seinem eigenen Server. Die Vorschau zeigt eine klickbare Demo mit Beispieldaten; der Server-Code ist in der Vorschau nicht sichtbar. Preis in `public/pricing.json` (Platzhalter: 3.990 €), auf der Startseite noch nicht als eigene Preiskarte.
-- **Automatischer Website-Bau:** Direkt nach der Bestellung baut das gewählte Modell (Swell) im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
+- **Erst die Vorschau, dann der Preis:** Sobald der Kunde im Chat zustimmt, baut das gewählte Modell (Swell) im Hintergrund eine kostenlose, unverbindliche Vorschau aus dem Chat und den Dateien. Danach erscheint „Vorschau öffnen“. Erst nach „Gefällt mir“ sieht der Kunde das Angebot mit Festpreis und kann mit Name und E-Mail zahlungspflichtig bestellen (Status `awaiting_payment`). Fragt jemand vorher nach dem Preis, nennt die KI ihn offen aus der Preisliste.
+- **Schutz fürs Guthaben:** Eine Vorschau kostet je nach Größe etwa 1 bis 2 US-Dollar an API-Guthaben; darum höchstens 3 neue Vorschauen pro IP-Adresse und Tag (`MAX_PREVIEWS_PER_IP_PER_DAY` in `src/index.ts`)
 - **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Cyavo“, für Suchmaschinen gesperrt und abgeschottet von der Cyavo-Seite (Sandbox)
 - **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
 - **Bau ohne Abbruch (Cloudflare Workflows, Gratis-Tarif):** Jeder Bau läuft für sich, mehrere Kunden gleichzeitig. Claude plant zuerst das Design und alle Dateien und schreibt die Website dann in mehreren mittelgroßen Teilen (gemeinsame Styles und Startseite zuerst, dann die übrigen Seiten parallel). Jeder fertige Teil wird sofort gespeichert. Ist ein Teil zu lang, wird er automatisch halbiert; fehlt eine Datei, wird sie nachgeliefert.
 - Bei Problemen mit der Claude-API (kein Guthaben, Überlastung, Zeitüberschreitung) wartet der Bau und versucht es weiter, bis es klappt; nach dem Aufladen des Guthabens geht es innerhalb von etwa 10 Minuten weiter. Alle 10 Minuten prüft außerdem ein Cron-Job jede Bestellung „in Arbeit“ und setzt gestoppte Baus mit den schon fertigen Teilen fort. Endgültig gestoppt wird ein Bau nur, wenn Claude das Projekt ablehnt.
 - **Chat ohne Abbruch:** Überlastung, Zeitüberschreitungen und Verbindungsprobleme werden automatisch wiederholt (erst auf dem Server, dann noch einmal im Browser, insgesamt etwa 1,5 Minuten), ohne dass der Kunde eine Fehlermeldung sieht oder eine Antwort doppelt bekommt. Wird ein Gesprächsverlauf von der API nicht mehr angenommen, wird er aus dem Chat-Text neu aufgebaut. Bis zu 150 Nachrichten pro Gespräch. Eine Fehlermeldung kommt nur noch, wenn das Anthropic-Guthaben leer ist oder der API-Schlüssel nicht stimmt.
-- **Rechtstexte:** Impressum, Datenschutzerklärung und AGB (mit Rücktrittsbelehrung und Muster-Formular) auf Deutsch (verbindlich) und Englisch; Besucher in anderen Sprachen sehen die englische Fassung. Beim Bestellen bestätigt der Kunde zusätzlich, dass sofort begonnen werden soll; der Zeitpunkt wird in der Bestellung gespeichert (`termsAcceptedAt`, `startNowRequestedAt`). Erzeugt mit den Angaben aus dem Formular; Änderungen direkt in `public/imprint.html`, `privacy.html`, `terms.html`.
+- **Rechtstexte:** Impressum, Datenschutzerklärung und AGB (mit Rücktrittsbelehrung und Muster-Formular) auf Deutsch (verbindlich) und Englisch; Besucher in anderen Sprachen sehen die englische Fassung. Beim Bestellen bestätigt der Kunde zusätzlich, dass vor Ablauf der Rücktrittsfrist geliefert werden soll; der Zeitpunkt wird in der Bestellung gespeichert (`termsAcceptedAt`, `startNowRequestedAt`). Erzeugt mit den Angaben aus dem Formular; Änderungen direkt in `public/imprint.html`, `privacy.html`, `terms.html`.
 - Alle Chats werden dauerhaft gespeichert (auch die ohne Bestellung), samt Dateien, Angebot und Bestellung.
-- Nach der Bestellung zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
+- Während des Baus zeigt der Chat „Your website is in progress“ (bzw. in der gewählten Sprache)
 
 ![Startseite](docs/vorschau-startseite.png)
 ![Chat mit Angebot](docs/vorschau-chat.png)
@@ -100,7 +101,7 @@ Speicherplatz: Im kostenlosen Cloudflare-Tarif hat der Speicher (KV) 1 GB. Chats
 
 ## Bestellungen verwalten
 
-Alle Bestellungen ansehen:
+Alle Projekte ansehen (auch Vorschauen, die noch nicht bestellt sind; bestellt ist ein Projekt, wenn `termsAcceptedAt` gesetzt ist):
 
 ```bash
 curl https://DEINE-DOMAIN/api/admin/orders -H "Authorization: Bearer DEIN_ADMIN_TOKEN"

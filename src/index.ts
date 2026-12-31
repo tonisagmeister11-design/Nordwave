@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext } from "./assistant";
+import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext, type ScopeInput } from "./assistant";
 import { MAX_REVISIONS, checkBuilds, ensureBuild, resumeBuild, servePreview, startBuild } from "./build";
 import { loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
 import {
@@ -14,7 +14,7 @@ import {
   type IncomingFile,
 } from "./files";
 import { DEFAULT_SITE_MODEL, isSiteModel } from "./models";
-import type { Quote } from "./pricing";
+import { buildQuote, type Quote } from "./pricing";
 import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
@@ -22,6 +22,8 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 150;
 const MAX_MESSAGES_PER_IP_PER_HOUR = 60;
 const MAX_FILES_PER_IP_PER_HOUR = 40;
+/** Every preview costs API credit and is free for the customer. */
+const MAX_PREVIEWS_PER_IP_PER_DAY = 3;
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -68,10 +70,14 @@ function publicSession(session: Session) {
           }
         : {}),
     })),
-    quote: session.quote ? publicQuote(session.quote) : null,
+    // The price is shown only after the customer has approved the preview.
+    quote: session.quote && offerVisible(session.order) ? publicQuote(session.quote) : null,
     order: session.order ?? null,
   };
 }
+
+const offerVisible = (order: Session["order"]): boolean =>
+  Boolean(order?.approved && !order.accepted && order.status === "preview_ready");
 
 /** Rough per-IP limits to protect the API budget. */
 async function rateLimited(env: Env, request: Request, files: number): Promise<boolean> {
@@ -86,6 +92,11 @@ async function rateLimited(env: Env, request: Request, files: number): Promise<b
   const uploads = files > 0 ? await bump(`rlf:${ip}:${hour}`, files) : 0;
   return messages > MAX_MESSAGES_PER_IP_PER_HOUR || uploads > MAX_FILES_PER_IP_PER_HOUR;
 }
+
+const previewCountKey = (request: Request) =>
+  `rlp:${request.headers.get("cf-connecting-ip") ?? "unknown"}:${Math.floor(Date.now() / 86_400_000)}`;
+
+const previewCount = async (env: Env, request: Request) => Number((await env.NORDWAVE_KV.get(previewCountKey(request))) ?? 0);
 
 interface ChatInput {
   message: string;
@@ -184,20 +195,52 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
         building: order.status === "in_progress",
         stopped: order.status === "in_progress" && Boolean(order.build?.permanent),
         previewSummary: order.previewSummary,
+        approved: Boolean(order.previewApprovedAt),
+        accepted: Boolean(order.termsAcceptedAt),
+        hasEmail: Boolean(order.email),
+        quote: order.quote,
         revisionsLeft: Math.max(0, MAX_REVISIONS - (order.changeLog?.length ?? 0)),
       }
     : undefined;
-  const onChangeRequest = async (changes: string): Promise<string> => {
+  const onStartPreview = async (): Promise<string | null> =>
+    (await previewCount(env, request)) >= MAX_PREVIEWS_PER_IP_PER_DAY
+      ? "Not started: this customer has already started the maximum number of free previews today. Tell them politely that they can start another one tomorrow."
+      : null;
+  const onShowOffer = async (): Promise<Quote | null> => {
+    order = session.order ? await loadOrder(env, session.order.id) : null;
+    if (!order) return null;
+    const quote = await approvePreview(env, order);
+    session.order = orderStatus(order);
+    if (quote) session.quote = quote;
+    return quote;
+  };
+  // Builds start only after the chat has been saved: they read it, and a message that is sent again
+  // must not start a second one.
+  let next: { order: Order; changes?: string } | undefined;
+  const onChangeRequest = async (changes: string, scope: ScopeInput): Promise<string> => {
     order = session.order ? await loadOrder(env, session.order.id) : null;
     if (!order || order.status !== "preview_ready") return "Changes can only be requested while a preview is shown.";
     if ((order.changeLog?.length ?? 0) >= MAX_REVISIONS) {
       return "All included change rounds are used up. Tell the customer politely that further changes are not included in this order.";
     }
     if (isSiteModel(input.siteModel)) order.siteModel = input.siteModel;
-    await startBuild(env, order, changes);
+    if (!order.termsAcceptedAt) {
+      // Not ordered yet: a larger or smaller scope changes the offer that is shown later.
+      const { quote } = order;
+      if ((scope.package === "webapp") !== (quote.package === "webapp")) {
+        return "Not started: switching between a website and a web app needs a new project. Ask the customer to start a new conversation for it.";
+      }
+      order.quote = buildQuote({ ...scope, summary: quote.summary, build_effort: quote.buildEffort });
+      session.quote = order.quote;
+    }
+    delete order.previewApprovedAt;
+    order.status = "in_progress";
     session.order = orderStatus(order);
+    next = { order, changes };
     return "The new version is being built. The customer now sees 'in progress' and gets the new preview in this chat, usually within about half an hour.";
   };
+
+  const actions = { onStartPreview, onShowOffer, onChangeRequest };
 
   try {
     const client = createClient(env);
@@ -211,7 +254,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     const historyLength = session.history.length;
     let result;
     try {
-      result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
+      result = await runAssistantTurn(client, env, session, content, orderContext, actions);
     } catch (err) {
       // A history the API does not accept any more would block this chat for good:
       // rebuild it from the plain conversation and try once more.
@@ -219,9 +262,9 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       console.error("Chat history rejected, rebuilding it", session.id, err.message);
       session.history.length = historyLength;
       session.history = historyFromTranscript(session);
-      result = await runAssistantTurn(client, env, session, content, orderContext, onChangeRequest);
+      result = await runAssistantTurn(client, env, session, content, orderContext, actions);
     }
-    if (!result.text && !result.quote) {
+    if (!result.text && !result.preview && !result.offerShown) {
       return json({ ...publicSession(session), reply: null, error: "no_reply" });
     }
     session.userTurns += 1;
@@ -233,10 +276,19 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       ...(incoming.length > 0 ? { files: incoming.map((f) => f.meta.id) } : {}),
     });
     if (result.text) session.transcript.push({ role: "assistant", text: result.text, at: Date.now() });
-    if (result.quote) session.quote = result.quote;
-    if (clientId) session.lastRequest = { id: clientId, reply: result.text, newQuote: Boolean(result.quote) };
+    if (result.preview) {
+      next = { order: newProject(session, result.preview, input.siteModel) };
+      session.quote = result.preview;
+      session.order = orderStatus(next.order);
+      await countPreview(env, request);
+    }
+    if (clientId) session.lastRequest = { id: clientId, reply: result.text, newQuote: result.offerShown };
     await saveSession(env, session);
-    return json({ ...publicSession(session), reply: result.text, newQuote: Boolean(result.quote) });
+    if (next) {
+      next.order.sessionSavedAt = session.updatedAt;
+      await launchBuild(env, next.order, next.changes);
+    }
+    return json({ ...publicSession(session), reply: result.text, newQuote: result.offerShown });
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
       console.error("Claude API error", err.status, err.message);
@@ -248,6 +300,57 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     // Everything else (overload, timeouts, network): the browser sends the message again.
     return error("busy", 503);
   }
+}
+
+/** The project of a customer who agreed to a free preview. Nothing is ordered yet. */
+function newProject(session: Session, quote: Quote, siteModel: unknown): Order {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    sessionId: session.id,
+    createdAt: now,
+    updatedAt: now,
+    status: "in_progress",
+    lang: session.lang,
+    quote,
+    siteModel: isSiteModel(siteModel) ? siteModel : DEFAULT_SITE_MODEL,
+  };
+}
+
+async function launchBuild(env: Env, order: Order, changes?: string): Promise<void> {
+  try {
+    await startBuild(env, order, changes);
+  } catch (err) {
+    // The project is saved: the status check of the chat and the cron trigger start the build again.
+    console.error("Could not start build", order.id, err);
+  }
+}
+
+const countPreview = async (env: Env, request: Request) =>
+  env.NORDWAVE_KV.put(previewCountKey(request), String((await previewCount(env, request)) + 1), { expirationTtl: 90_000 });
+
+/** The customer likes the preview: from now on the offer is shown. Null if there is nothing to approve. */
+async function approvePreview(env: Env, order: Order): Promise<Quote | null> {
+  if (order.status !== "preview_ready" || order.termsAcceptedAt) return null;
+  if (!order.previewApprovedAt) {
+    order.previewApprovedAt = Date.now();
+    await saveOrder(env, order);
+  }
+  return order.quote;
+}
+
+/** Button "I like it" below the preview. */
+async function handleApprove(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!isUuid(body?.sessionId)) return error("invalid_session", 400);
+  const session = await loadSession(env, body.sessionId);
+  const order = session?.order ? await loadOrder(env, session.order.id) : null;
+  if (!session || !order) return error("not_found", 404);
+  const quote = await approvePreview(env, order);
+  session.order = orderStatus(order);
+  if (quote) session.quote = quote;
+  await saveSession(env, session);
+  return json(publicSession(session));
 }
 
 const isBillingError = (err: Error) => /credit balance|billing/i.test(err.message);
@@ -309,6 +412,7 @@ async function handleGetSession(url: URL, env: Env): Promise<Response> {
   return json(publicSession(session));
 }
 
+/** The customer accepts the offer after seeing the preview: this is the binding order. */
 async function handleCreateOrder(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request);
   if (!isUuid(body?.sessionId)) return error("invalid_session", 400);
@@ -317,31 +421,20 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
   if (!name) return error("name_required", 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return error("invalid_email", 400);
   if (body?.acceptTerms !== true) return error("terms_required", 400);
-  // Consumers: the request to start right away (the right of withdrawal ends on full delivery).
+  // Consumers: the request to deliver right away (the right of withdrawal ends on full delivery).
   if (body?.startNow !== true) return error("start_now_required", 400);
 
   const session = await loadSession(env, body.sessionId);
   if (!session) return error("not_found", 404);
-  if (!session.quote) return error("no_quote", 400);
-  if (body?.quoteId !== session.quote.id) return error("quote_outdated", 409);
-  if (session.order) return json(publicSession(session));
-
-  const now = Date.now();
-  const order: Order = {
-    id: crypto.randomUUID(),
-    sessionId: session.id,
-    createdAt: now,
-    updatedAt: now,
-    status: "in_progress",
-    name,
-    email,
-    lang: session.lang,
-    quote: session.quote,
-    siteModel: isSiteModel(body.siteModel) ? body.siteModel : DEFAULT_SITE_MODEL,
-    termsAcceptedAt: now,
-    startNowRequestedAt: now,
-  };
-  await startBuild(env, order);
+  const order = session.order ? await loadOrder(env, session.order.id) : null;
+  if (!order) return error("no_quote", 400);
+  if (!order.termsAcceptedAt) {
+    if (order.status !== "preview_ready" || !order.previewApprovedAt) return error("no_quote", 400);
+    if (body?.quoteId !== order.quote.id) return error("quote_outdated", 409);
+    const now = Date.now();
+    Object.assign(order, { name, email, termsAcceptedAt: now, startNowRequestedAt: now, status: "awaiting_payment" });
+    await saveOrder(env, order);
+  }
   session.order = orderStatus(order);
   await saveSession(env, session);
   return json(publicSession(session));
@@ -465,6 +558,7 @@ export default {
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
     if (url.pathname === "/api/session" && request.method === "GET") return handleGetSession(url, env);
     if (url.pathname === "/api/file" && request.method === "GET") return handleGetFile(url, env);
+    if (url.pathname === "/api/approve" && request.method === "POST") return handleApprove(request, env);
     if (url.pathname === "/api/order" && request.method === "POST") return handleCreateOrder(request, env);
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, url, env);
     return error("not_found", 404);

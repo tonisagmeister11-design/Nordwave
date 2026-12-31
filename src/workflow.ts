@@ -480,6 +480,8 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
 
     const session = await loadSession(this.env, order.sessionId);
     if (!session) throw new NonRetryableError("PERMANENT: session not found");
+    // The same for the chat: the last message and its files must be in it.
+    if (session.updatedAt < (order.sessionSavedAt ?? 0)) throw new Error("The chat does not show its latest messages yet");
     const assets = assetPaths(session.files ?? []);
     const change = Boolean(order.build.changes);
     const previous = change ? await loadSite(this.env, order.id) : null;

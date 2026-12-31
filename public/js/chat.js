@@ -190,6 +190,9 @@
     return nodes;
   };
 
+  /** On a phone a card can be taller than the screen: start at its top, not at its button. */
+  const showFromTop = (node) => requestAnimationFrame(() => node.scrollIntoView({ block: "start" }));
+
   const quoteCard = (quote) => {
     const items = quote.items.map((item) => {
       const label = NW.t(item.key.startsWith("pkg.") || item.key.startsWith("addon.") ? item.key : `addon.${item.key}`);
@@ -212,8 +215,7 @@
             render();
             const form = el.body.querySelector(".order-form");
             form.querySelector("input").focus({ preventScroll: true });
-            // On a phone the form is taller than the screen: start at the top, not at the button.
-            requestAnimationFrame(() => form.scrollIntoView({ block: "start" }));
+            showFromTop(form);
           },
         },
         NW.t("quote.accept"),
@@ -245,6 +247,7 @@
         class: "order-form",
         novalidate: true,
         oninput: () => {
+          error.textContent = "";
           state.orderDraft = { name: name.value, email: email.value, terms: terms.checked, startNow: startNow.checked };
         },
         onsubmit: async (event) => {
@@ -261,7 +264,6 @@
               body: JSON.stringify({
                 sessionId: state.sessionId,
                 quoteId: quote.id,
-                siteModel: NW.model.current,
                 name: name.value.trim(),
                 email: email.value.trim(),
                 acceptTerms: true,
@@ -290,6 +292,7 @@
         h("span", {}, NW.t("order.terms"), " ", h("a", { href: "/terms.html", target: "_blank", rel: "noopener" }, NW.t("footer.terms")), " · ", h("a", { href: "/privacy.html", target: "_blank", rel: "noopener" }, NW.t("footer.privacy"))),
       ),
       h("label", { class: "check-label" }, startNow, h("span", {}, NW.t("order.startNow"))),
+      h("div", { class: "quote-total" }, h("span", {}, NW.t("quote.total")), h("strong", {}, NW.money(quote.oneTimeTotal, quote.currency))),
       error,
       h(
         "div",
@@ -313,11 +316,41 @@
     return form;
   };
 
+  /** "I like it": the offer with the price appears only now. */
+  const likeButton = () => {
+    const button = h(
+      "button",
+      {
+        class: "btn btn-ghost",
+        type: "button",
+        onclick: async () => {
+          button.disabled = true;
+          try {
+            applySession(await api("/api/approve", { method: "POST", body: JSON.stringify({ sessionId: state.sessionId }) }));
+            render();
+            const card = el.body.querySelector(".quote-card");
+            if (card) {
+              card.querySelector(".btn").focus({ preventScroll: true });
+              showFromTop(card);
+            }
+          } catch (err) {
+            button.disabled = false;
+            notice(errorText(err.message));
+          }
+        },
+      },
+      NW.t("status.preview.like"),
+    );
+    return button;
+  };
+
   const statusCard = (order) => {
     const status = order.status || "in_progress";
     const content = h("div", {}, h("h4", {}, NW.t(`status.${status}`)), h("p", {}, NW.t(`status.${status}.text`)));
     if (status === "preview_ready" && order.previewUrl) {
-      content.append(h("a", { class: "btn btn-primary", href: order.previewUrl, target: "_blank", rel: "noopener" }, NW.t("status.preview.open")));
+      const undecided = !order.approved && !order.accepted;
+      const open = h("a", { class: `btn ${undecided || order.accepted ? "btn-primary" : "btn-ghost"}`, href: order.previewUrl, target: "_blank", rel: "noopener" }, NW.t("status.preview.open"));
+      content.append(h("div", { class: "form-actions" }, open, undecided ? likeButton() : null));
     }
     return h("div", { class: `status-card ${status}` }, h("span", { class: "pulse", "aria-hidden": "true" }), content);
   };
@@ -382,7 +415,8 @@
       items.push({ slot: `message:${i}`, key: JSON.stringify([m.role, m.text, files]), build: () => messageNodes(m) });
     });
     if (state.order) items.push({ slot: "order", key: JSON.stringify(state.order), build: () => [statusCard(state.order)] });
-    else if (state.quote && state.showOrderForm) items.push({ slot: "form", key: state.quote.id, build: () => [orderForm(state.quote)] });
+    // The server sends the quote only after the customer has approved the preview.
+    if (state.quote && state.showOrderForm) items.push({ slot: "form", key: state.quote.id, build: () => [orderForm(state.quote)] });
     else if (state.quote) items.push({ slot: "quote", key: state.quote.id, build: () => [quoteCard(state.quote)] });
     if (state.sending) items.push({ slot: "typing", key: "", build: () => [typingNode()] });
 
