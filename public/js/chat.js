@@ -451,10 +451,14 @@
       const files = (m.files || []).map((f) => f.localUrl || f.id || f.name);
       items.push({ slot: `message:${i}`, key: JSON.stringify([m.role, m.text, files]), build: () => messageNodes(m) });
     });
+    // The offer comes first, then how the website gets online, as long as that is the latest message.
+    const last = state.messages[state.messages.length - 1];
+    const hosting = state.quote && last && last.hosting ? items.pop() : null;
     if (state.order) items.push({ slot: "order", key: JSON.stringify(state.order), build: () => [statusCard(state.order)] });
     // The server sends the quote only after the customer has approved the preview.
     if (state.quote && state.showOrderForm) items.push({ slot: "form", key: state.quote.id, build: () => [orderForm(state.quote)] });
     else if (state.quote) items.push({ slot: "quote", key: state.quote.id, build: () => [quoteCard(state.quote)] });
+    if (hosting) items.push(hosting);
     if (state.sending) items.push({ slot: "typing", key: "", build: () => [typingNode()] });
 
     // Only what is new or changed is drawn again: nothing flickers, and screen readers read new messages only.

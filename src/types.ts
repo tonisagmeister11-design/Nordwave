@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SiteModel } from "./models";
 import type { Quote } from "./pricing";
+import type { HostingKind } from "./hosting";
 
 export interface Env {
   NORDWAVE_KV: KVNamespace;
@@ -102,6 +103,8 @@ export interface TranscriptEntry {
   at: number;
   /** Ids of files attached to this message. */
   files?: string[];
+  /** Marks our explanation of how the website gets online, and for which kind of website it was. */
+  hosting?: HostingKind;
 }
 
 export interface Session {

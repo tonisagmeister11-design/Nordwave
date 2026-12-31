@@ -41,6 +41,10 @@ export interface QuoteInput {
   build_effort: string;
 }
 
+/** Web apps and websites with an admin dashboard have their own server and database. */
+export const needsServer = (scope: { package: string; addons: string[] }): boolean =>
+  scope.package === "webapp" || scope.addons.includes("admin");
+
 const clampInt = (value: unknown, min: number, max: number): number => {
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return min;
@@ -64,8 +68,9 @@ export function buildQuote(input: QuoteInput): Quote {
   const addons = [...new Set(input.addons)].filter((a): a is AddonKey =>
     ADDON_KEYS.includes(a as AddonKey),
   );
-  // An online shop always includes payments.
-  const billableAddons = pkgKey === "shop" ? addons.filter((a) => a !== "payments") : addons;
+  // An online shop always includes payments, a web app its admin area.
+  const included = { shop: "payments", webapp: "admin" }[pkgKey as string];
+  const billableAddons = addons.filter((a) => a !== included);
 
   const items: QuoteItem[] = [
     { key: `pkg.${pkgKey}`, qty: 1, unit: pkg.price, total: pkg.price },
@@ -94,8 +99,8 @@ export function buildQuote(input: QuoteInput): Quote {
     extraLanguages,
     addons,
     summary: String(input.summary ?? "").slice(0, 1200),
-    // Web apps (server, database, accounts) always get the highest effort.
-    buildEffort: pkgKey === "webapp"
+    // Projects with a server and database always get the highest effort.
+    buildEffort: needsServer({ package: pkgKey, addons })
       ? "high"
       : BUILD_EFFORTS.includes(input.build_effort as BuildEffort)
       ? (input.build_effort as BuildEffort)
@@ -117,7 +122,8 @@ export function catalogSummary(): string {
     `- webapp: web application with its own server and database (user accounts, uploads, feeds, likes, comments, bookings with logins, dashboards and similar), up to ${catalog.packages.webapp.includedPages} main screens, ${catalog.packages.webapp.price}. Delivered as complete source code that the customer runs on their own server.`,
     `Each additional page: ${catalog.extraPage}. Each additional language: ${catalog.extraLanguage}.`,
     `Add-ons: ${ADDON_KEYS.map((k) => `${k} ${catalog.addons[k]}`).join(", ")}.`,
-    `Cyavo does not offer hosting: the customer puts websites on a web host of their choice and runs web apps on their own server.`,
+    `The add-on "admin" is an admin dashboard for the customer (products, prices, stock, orders, revenue). It gives the website its own server and database (Node.js).`,
+    `Cyavo does not offer hosting: the customer puts websites on a web host of their choice and runs web apps and websites with an admin dashboard on hosting with Node.js.`,
   ];
   return lines.join("\n");
 }

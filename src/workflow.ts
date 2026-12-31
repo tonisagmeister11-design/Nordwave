@@ -5,6 +5,7 @@ import { createClient } from "./assistant";
 import { loadSite, siteKey, type Site } from "./build";
 import { readStoredFile, textOf } from "./files";
 import { buildSettings } from "./models";
+import { needsServer } from "./pricing";
 import { loadOrder, loadSession, saveOrder } from "./store";
 import type { BuildJob, Env, Order, Session, StoredFile } from "./types";
 
@@ -76,25 +77,33 @@ Design
 - Good SEO basics: title, meta description, Open Graph tags, one h1 per page, a favicon.
 
 Content
+- Address visitors formally in every language that has a formal form (German "Sie", French "vous", ...), unless the customer asked for an informal tone on the website.
 - Write in the language(s) the customer wants (from the conversation). With several languages, build a language switch and one version of each page per language.
 - Use the customer's texts and details. Where something is missing, write short, credible, specific texts for this business. Never invent facts that matter legally or commercially (prices, awards, addresses, phone numbers, opening hours): use clearly marked placeholders like "[Phone number]" instead.
 - Never invent real-world things: when the site lists real businesses, products, games, servers, people or places, include only ones you are confident exist. If you cannot fill the requested number with entries you are sure about, use fewer and say so in the summary rather than making names up.
 - When the customer wants current figures (e.g. "today", "current", "live"), load them live in the browser from a well-known public API instead of writing fixed numbers.
 - Add footer links to "Imprint" and "Privacy" pages with clearly marked placeholder content the customer has to fill in.
 - Contact forms: static hosting cannot send email, so use a form whose action is a clearly marked placeholder (with a comment explaining it can be connected to a form service) and also show the email address as a mailto link.
-- Online payments, shops, vouchers or deposits: payments run through the customer's own Stripe account. Use Stripe Payment Links: buttons that link to a placeholder URL "https://buy.stripe.com/REPLACE-ME" with an HTML comment explaining where to paste each link. Never build a card form.
+- Online payments, shops, vouchers or deposits (websites without a server): payments run through the customer's own Stripe account. Use Stripe Payment Links: buttons that link to a placeholder URL "https://buy.stripe.com/REPLACE-ME" with an HTML comment explaining where to paste each link. Never build a card form.
+- With a server (see below), shops have a real cart and checkout instead: the server creates a Stripe Checkout Session with prices from the database and records the order as paid only after verifying the Stripe webhook signature.
 - Booking: build a clear booking request section; if the customer named a booking tool, link to it.
 
-Web apps (only when the package is "webapp")
-- Build a complete, focused first version of the app with all features from the brief: a Node.js (22 or newer) server with Express, a SQLite database (better-sqlite3), user accounts with securely hashed passwords (bcryptjs) and sessions in HTTP-only, SameSite cookies, and uploads stored on disk with type and size checks. Keep dependencies to these and other very widely used packages.
+Web apps (only when the package is "webapp" or the add-ons contain "admin")
+- Build a complete, focused first version of the website or app with all features from the brief: a Node.js (22 or newer) server with Express, a SQLite database (better-sqlite3), user accounts with securely hashed passwords (bcryptjs) and sessions in HTTP-only, SameSite cookies, and uploads stored on disk with type and size checks. Keep dependencies to these and other very widely used packages.
 - Layout: everything the browser loads goes in "public/" (start page "public/index.html"); server code in "server/"; plus "package.json" (with a start script), "env.example" with all settings, and "README.md" with exact setup steps for a beginner: install Node.js, npm install, settings, start, keep it running (e.g. pm2 or systemd), HTTPS with a reverse proxy, backups.
 - Security: validate all input on the server, escape all user content when displaying it, check permissions on every action, limit login attempts and uploads, never trust the browser.
 - Apps with user content (posts, comments, uploads): include a report button on content and a simple moderation page for admins (hide or delete reported content), plus pages for terms of use, imprint and privacy with clearly marked placeholders.
-- Preview: the preview shows only "public/" and has no server. The front-end must detect that the API is not reachable and then switch to a demo mode with realistic sample data kept in memory, so every screen can be clicked through (log in, post, like, comment, ...). Show a small "Demo mode" note in that case. Asset paths of customer files are relative to "public/".
+- Admin dashboard (add-on "admin", and web apps where the operator manages content): a protected area under "public/admin/" for the owner, linked discreetly in the footer. It must be easy enough for someone without technical knowledge and work well on a phone. Include:
+  - Overview: income today, this month and in total (from paid orders only), number of orders, best-selling products, low stock, and a simple chart of the income over time drawn with inline SVG.
+  - Products (or whatever this business offers, e.g. courses, dishes, events): add, edit, hide and delete, with name, description, price, category, photo upload, variants such as size or color, and stock. The public pages read these entries from the server, so a new product appears there right away.
+  - Orders: list with status (new, paid, shipped, done, cancelled), details and customer data, search and CSV export.
+  - Customers and inquiries: messages from the contact and booking forms arrive here.
+  - The first admin account is created from settings in "env.example"; no default password. Prices are stored in cents, and stock goes down when an order is paid.
+- Preview: the preview shows only "public/" and has no server. The front-end must detect that the API is not reachable and then switch to a demo mode with realistic sample data kept in memory, so every screen can be clicked through (log in, post, like, comment, ...). Show a small "Demo mode" note in that case. The admin login offers a clearly visible "Open demo" button in demo mode only, and changes made in the demo (e.g. a new product) show up on the public pages for as long as the browser allows it. Asset paths of customer files are relative to "public/".
 
 Quality
 - Valid, tidy, commented where helpful. No console errors. No unused files.
-- Every internal link and every asset path must exist.
+- Every internal link and every asset path must exist. Link to pages with relative paths including ".html" (e.g. "about.html"), so that all subpages work on any web host and in subfolders.
 - The preview runs in a sandbox where localStorage, sessionStorage and cookies may throw errors: wrap every use in try/catch so the page keeps working.`;
 
 const PLAN_SCHEMA = {
@@ -198,6 +207,30 @@ async function keyOf(paths: string[]): Promise<string> {
 
 // ---------- Building the request ----------
 
+/** Projects with a server keep the files for the browser in their own folder. */
+const webRootOf = (order: Order): string => (needsServer(order.quote) ? "public/" : "");
+
+/** The current version. When a website gets its own server, its files move to the new folder. */
+async function previousSite(env: Env, orderId: string, webRoot: string): Promise<Site | null> {
+  const site = await loadSite(env, orderId);
+  if (!site || !webRoot || site.webRoot) return site;
+  return { ...site, webRoot, files: Object.fromEntries(Object.entries(site.files).map(([path, content]) => [webRoot + path, content])) };
+}
+
+/** Pages that are linked somewhere but do not exist, with one page that links to each. */
+export function missingPages(files: Record<string, string>, webRoot: string): Map<string, string> {
+  const missing = new Map<string, string>();
+  for (const [page, content] of Object.entries(files)) {
+    if (!page.startsWith(webRoot) || !page.endsWith(".html")) continue;
+    for (const [, link] of content.matchAll(/<a\b[^>]*?\shref=["']([a-z0-9_./-]+\.html)(?:[?#][^"']*)?["']/gi)) {
+      if (link.startsWith("//")) continue;
+      const path = new URL(link, `https://site/${page.slice(webRoot.length)}`).pathname.slice(1).toLowerCase();
+      if (files[webRoot + path] === undefined && !missing.has(webRoot + path)) missing.set(webRoot + path, page);
+    }
+  }
+  return missing;
+}
+
 /** Assigns each customer image a clean path under assets/. */
 export function assetPaths(files: StoredFile[]): Map<string, StoredFile> {
   const assets = new Map<string, StoredFile>();
@@ -273,6 +306,9 @@ async function contextBlocks(
         order.build?.changes ?? "",
         "",
         "Keep everything the customer did not ask to change.",
+        needsServer(quote) && !previous.files["package.json"]
+          ? 'The website did not have a server so far. Its files are now in "public/". Add everything that belongs to a web app (server, package.json, env.example, README.md) and rewrite the pages and scripts that now get their data from the server.'
+          : "",
         earlier.length ? `Earlier change requests (already applied): ${earlier.join(" | ")}` : "",
       ].join("\n"),
     });
@@ -407,18 +443,18 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
       const others = plan.files.filter((file) => !isFoundation(file.path, prepared.webRoot));
 
       const doneParts: string[] = [];
-      const writePart = async (paths: string[], foundationKeys: string[], depth = 0): Promise<void> => {
+      const writePart = async (paths: string[], foundationKeys: string[], depth = 0, from = plan): Promise<void> => {
         const key = await keyOf(paths);
-        const result = await persist(`write ${key}`, STEP, () => this.writePart(job, prepared, plan, paths, key, foundationKeys));
+        const result = await persist(`write ${key}`, STEP, () => this.writePart(job, prepared, from, paths, key, foundationKeys));
         if (result.split && paths.length > 1) {
           const half = Math.ceil(paths.length / 2);
-          await writePart(paths.slice(0, half), foundationKeys, depth + 1);
-          await writePart(paths.slice(half), foundationKeys, depth + 1);
+          await writePart(paths.slice(0, half), foundationKeys, depth + 1, from);
+          await writePart(paths.slice(half), foundationKeys, depth + 1, from);
           return;
         }
         if (result.split) throw new PermanentError(`PERMANENT: ${paths[0]} is too large for one response`);
         doneParts.push(key);
-        if (result.missing?.length && depth < 3) await writePart(result.missing, foundationKeys, depth + 1);
+        if (result.missing?.length && depth < 3) await writePart(result.missing, foundationKeys, depth + 1, from);
       };
 
       // 1. Shared files, one part after the other, each seeing the ones before.
@@ -432,6 +468,13 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
       const parts = packParts(others);
       for (let i = 0; i < parts.length; i += PARALLEL_PARTS) {
         await Promise.all(parts.slice(i, i + PARALLEL_PARTS).map((part) => writePart(part, foundationKeys)));
+      }
+
+      // 3. Every link must lead somewhere: pages that are linked but were not planned are written too.
+      const linked = await persist("check links", QUICK_STEP, () => this.missingPages(job, prepared, plan, doneParts));
+      if (linked.length) {
+        const full: Plan = { ...plan, files: [...plan.files, ...linked] };
+        for (const part of packParts(linked)) await writePart(part, foundationKeys, 0, full);
       }
 
       const result = await persist("finalize", QUICK_STEP, () => this.finalize(job, prepared, plan, doneParts));
@@ -484,7 +527,8 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     if (session.updatedAt < (order.sessionSavedAt ?? 0)) throw new Error("The chat does not show its latest messages yet");
     const assets = assetPaths(session.files ?? []);
     const change = Boolean(order.build.changes);
-    const previous = change ? await loadSite(this.env, order.id) : null;
+    const webRoot = webRootOf(order);
+    const previous = change ? await previousSite(this.env, order.id, webRoot) : null;
     const blocks = await contextBlocks(this.env, order, session, assets, previous);
     await this.env.NORDWAVE_KV.put(ctxKey(job), JSON.stringify(blocks), { expirationTtl: DRAFT_TTL });
 
@@ -492,7 +536,7 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     await saveOrder(this.env, order);
     return {
       skip: false,
-      webRoot: order.quote.package === "webapp" ? "public/" : "",
+      webRoot,
       ...buildSettings(order.siteModel, order.quote.buildEffort),
       change: Boolean(previous),
       assetPaths: [...assets.keys()],
@@ -587,13 +631,9 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     return { key, missing: paths.filter((path) => files[path] === undefined) };
   }
 
-  private async finalize(job: BuildJob, prepared: Prepared, plan: Plan, partKeys: string[]): Promise<string> {
-    const order = await loadOrder(this.env, job.orderId);
-    if (!order?.build || order.build.revision !== job.revision) return "superseded";
-    const session = await loadSession(this.env, order.sessionId);
-    if (!session) throw new NonRetryableError("PERMANENT: session not found");
-
-    const previous = prepared.change ? await loadSite(this.env, order.id) : null;
+  /** All files of the new version: the previous version with the written parts applied. */
+  private async assemble(job: BuildJob, prepared: Prepared, plan: Plan, partKeys: string[]): Promise<Record<string, string>> {
+    const previous = prepared.change ? await previousSite(this.env, job.orderId, prepared.webRoot) : null;
     const files: Record<string, string> = { ...(previous?.files ?? {}) };
     for (const path of plan.delete) delete files[path];
     for (const key of partKeys) {
@@ -601,6 +641,25 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
       if (!part) throw new Error(`Part ${key} is missing`);
       Object.assign(files, part);
     }
+    return files;
+  }
+
+  private async missingPages(job: BuildJob, prepared: Prepared, plan: Plan, partKeys: string[]): Promise<PlanFile[]> {
+    const files = await this.assemble(job, prepared, plan, partKeys);
+    const assets = new Set(prepared.assetPaths);
+    return [...missingPages(files, prepared.webRoot)]
+      .filter(([path]) => validPath(path, prepared.webRoot, assets))
+      .slice(0, 8)
+      .map(([path, from]): PlanFile => ({ path, purpose: `A page that "${from}" links to and that does not exist yet. Write it to fit that link and the rest of the website.`, size: "medium" }));
+  }
+
+  private async finalize(job: BuildJob, prepared: Prepared, plan: Plan, partKeys: string[]): Promise<string> {
+    const order = await loadOrder(this.env, job.orderId);
+    if (!order?.build || order.build.revision !== job.revision) return "superseded";
+    const session = await loadSession(this.env, order.sessionId);
+    if (!session) throw new NonRetryableError("PERMANENT: session not found");
+
+    const files = await this.assemble(job, prepared, plan, partKeys);
     const index = `${prepared.webRoot}index.html`;
     if (!files[index]) throw new NonRetryableError(`PERMANENT: the build has no ${index}`);
     let bytes = 0;

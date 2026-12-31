@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext, type ScopeInput } from "./assistant";
+import { hostingText, type HostingKind } from "./hosting";
 import { MAX_REVISIONS, checkBuilds, ensureBuild, resumeBuild, servePreview, startBuild } from "./build";
 import { loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
 import {
@@ -14,7 +15,7 @@ import {
   type IncomingFile,
 } from "./files";
 import { DEFAULT_SITE_MODEL, isSiteModel } from "./models";
-import { buildQuote, type Quote } from "./pricing";
+import { buildQuote, needsServer, type Quote } from "./pricing";
 import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
 
@@ -58,9 +59,10 @@ function publicQuote(quote: Quote) {
 function publicSession(session: Session) {
   return {
     sessionId: session.id,
-    messages: session.transcript.map(({ role, text, files }) => ({
+    messages: session.transcript.map(({ role, text, files, hosting }) => ({
       role,
       text,
+      ...(hosting ? { hosting: true } : {}),
       ...(files?.length
         ? {
             files: files
@@ -227,8 +229,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if (!order.termsAcceptedAt) {
       // Not ordered yet: a larger or smaller scope changes the offer that is shown later.
       const { quote } = order;
-      if ((scope.package === "webapp") !== (quote.package === "webapp")) {
-        return "Not started: switching between a website and a web app needs a new project. Ask the customer to start a new conversation for it.";
+      if (needsServer(quote) && !needsServer(scope)) {
+        return "Not started: this website is built with its own server and database. Going back to a simple website needs a new project; ask the customer to start a new conversation for it.";
       }
       order.quote = buildQuote({ ...scope, summary: quote.summary, build_effort: quote.buildEffort });
       session.quote = order.quote;
@@ -339,6 +341,18 @@ async function approvePreview(env: Env, order: Order): Promise<Quote | null> {
   return order.quote;
 }
 
+/** The assistant explains how the website gets online, once per kind of website. */
+function explainHosting(session: Session, kind: HostingKind): void {
+  if (session.transcript.some((entry) => entry.hosting === kind)) return;
+  const text = hostingText(session.lang, kind);
+  session.transcript.push({ role: "assistant", text, at: Date.now(), hosting: kind });
+  // The assistant must know in later turns what the customer has read.
+  session.history.push(
+    { role: "user", content: "[The customer pressed the button that they like the preview, and now sees their offer.]" },
+    { role: "assistant", content: text },
+  );
+}
+
 /** Button "I like it" below the preview. */
 async function handleApprove(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request);
@@ -346,9 +360,13 @@ async function handleApprove(request: Request, env: Env): Promise<Response> {
   const session = await loadSession(env, body.sessionId);
   const order = session?.order ? await loadOrder(env, session.order.id) : null;
   if (!session || !order) return error("not_found", 404);
+  const first = !order.previewApprovedAt;
   const quote = await approvePreview(env, order);
   session.order = orderStatus(order);
-  if (quote) session.quote = quote;
+  if (quote) {
+    session.quote = quote;
+    if (first) explainHosting(session, needsServer(quote) ? "server" : "files");
+  }
   await saveSession(env, session);
   return json(publicSession(session));
 }

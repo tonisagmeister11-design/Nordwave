@@ -22,6 +22,7 @@
   "extraLanguage": 15,
   "addons": {
     "payments": 39,
+    "admin": 49,
     "booking": 29,
     "blog": 24,
     "contact_form": 0,

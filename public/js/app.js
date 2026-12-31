@@ -185,7 +185,7 @@
 
   // ---------- Pricing ----------
 
-  const ADDON_ORDER = ["payments", "booking", "blog", "seo", "logo", "copywriting"];
+  const ADDON_ORDER = ["payments", "admin", "booking", "blog", "seo", "logo", "copywriting"];
 
   function renderPricing() {
     const p = NW.pricing;
