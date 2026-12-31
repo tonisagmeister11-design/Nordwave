@@ -4,6 +4,7 @@ import { NonRetryableError } from "cloudflare:workflows";
 import { createClient } from "./assistant";
 import { loadSite, siteKey, type Site } from "./build";
 import { readStoredFile, textOf } from "./files";
+import { buildSettings } from "./models";
 import { loadOrder, loadSession, saveOrder } from "./store";
 import type { BuildJob, Env, Order, Session, StoredFile } from "./types";
 
@@ -173,6 +174,7 @@ interface Prepared {
   skip: boolean;
   webRoot: string;
   effort: "low" | "medium" | "high";
+  model?: string;
   change: boolean;
   assetPaths: string[];
 }
@@ -489,7 +491,7 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     return {
       skip: false,
       webRoot: order.quote.package === "webapp" ? "public/" : "",
-      effort: order.quote.buildEffort ?? "medium",
+      ...buildSettings(order.siteModel, order.quote.buildEffort),
       change: Boolean(previous),
       assetPaths: [...assets.keys()],
     };
@@ -504,7 +506,8 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     const client = createClient(this.env);
     const response = await client.beta.messages.create(
       {
-        model: this.env.MODEL || "claude-sonnet-5-6",
+        // Builds that were prepared before the models could be chosen have none stored.
+        model: prepared.model ?? buildSettings(undefined, undefined).model,
         max_tokens: maxTokens,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",

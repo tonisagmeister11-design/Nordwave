@@ -13,6 +13,7 @@ import {
   validateUploads,
   type IncomingFile,
 } from "./files";
+import { DEFAULT_SITE_MODEL, isSiteModel } from "./models";
 import type { Quote } from "./pricing";
 import { serveStatic } from "./static";
 import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
@@ -92,6 +93,8 @@ interface ChatInput {
   lang: unknown;
   /** Id the browser gives each message; a resent message gets the same answer again. */
   clientId?: string;
+  /** The model chosen for the website. */
+  siteModel: unknown;
   uploads: File[];
 }
 
@@ -117,6 +120,7 @@ async function readChatInput(request: Request): Promise<ChatInput | null> {
       sessionId: field("sessionId"),
       lang: field("lang"),
       clientId: field("clientId"),
+      siteModel: field("siteModel"),
       uploads: form.getAll("files").filter((value): value is File => typeof value !== "string"),
     };
   }
@@ -127,6 +131,7 @@ async function readChatInput(request: Request): Promise<ChatInput | null> {
     sessionId: body.sessionId,
     lang: body.lang,
     clientId: typeof body.clientId === "string" ? body.clientId : undefined,
+    siteModel: body.siteModel,
     uploads: [],
   };
 }
@@ -188,6 +193,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if ((order.changeLog?.length ?? 0) >= MAX_REVISIONS) {
       return "All included change rounds are used up. Tell the customer politely that further changes are not included in this order.";
     }
+    if (isSiteModel(input.siteModel)) order.siteModel = input.siteModel;
     await startBuild(env, order, changes);
     session.order = orderStatus(order);
     return "The new version is being built. The customer now sees 'in progress' and gets the new preview in this chat, usually within about half an hour.";
@@ -331,6 +337,7 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
     email,
     lang: session.lang,
     quote: session.quote,
+    siteModel: isSiteModel(body.siteModel) ? body.siteModel : DEFAULT_SITE_MODEL,
     termsAcceptedAt: now,
     startNowRequestedAt: now,
   };

@@ -261,6 +261,7 @@
               body: JSON.stringify({
                 sessionId: state.sessionId,
                 quoteId: quote.id,
+                siteModel: NW.model.current,
                 name: name.value.trim(),
                 email: email.value.trim(),
                 acceptTerms: true,
@@ -624,9 +625,10 @@
       body.append("message", text);
       body.append("lang", NW.lang);
       body.append("clientId", clientId);
+      body.append("siteModel", NW.model.current);
       for (const item of attached) body.append("files", item.file, item.file.name);
     } else {
-      body = JSON.stringify({ sessionId: state.sessionId, message: text, lang: NW.lang, clientId });
+      body = JSON.stringify({ sessionId: state.sessionId, message: text, lang: NW.lang, clientId, siteModel: NW.model.current });
     }
 
     try {
@@ -737,7 +739,7 @@
   });
   el.close.addEventListener("click", closeChat);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen()) closeChat();
+    if (event.key === "Escape" && isOpen() && !NW.model.closeMenu()) closeChat();
   });
 
   el.reset.addEventListener("click", () => {

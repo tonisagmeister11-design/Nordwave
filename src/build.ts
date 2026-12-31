@@ -146,7 +146,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const WATERMARK_TILE = encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220"><text x="20" y="130" transform="rotate(-24 160 110)" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="rgba(127,127,127,0.13)">PREVIEW · NORDWAVE</text></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220"><text x="20" y="130" transform="rotate(-24 160 110)" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="rgba(127,127,127,0.13)">PREVIEW · CYAVO</text></svg>`,
 );
 
 /** Marks the page as a preview: a label and a light pattern over the whole page. */
