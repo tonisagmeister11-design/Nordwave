@@ -2,32 +2,32 @@
   "currency": "EUR",
   "packages": {
     "landing": {
-      "price": 49,
+      "price": 149,
       "includedPages": 1
     },
     "business": {
-      "price": 129,
+      "price": 299,
       "includedPages": 5
     },
     "shop": {
-      "price": 249,
+      "price": 499,
       "includedPages": 5
     },
     "webapp": {
-      "price": 399,
+      "price": 900,
       "includedPages": 5
     }
   },
-  "extraPage": 12,
-  "extraLanguage": 15,
+  "extraPage": 29,
+  "extraLanguage": 39,
   "addons": {
-    "payments": 39,
-    "admin": 49,
-    "booking": 29,
-    "blog": 24,
+    "payments": 99,
+    "admin": 99,
+    "booking": 69,
+    "blog": 59,
     "contact_form": 0,
-    "seo": 19,
-    "logo": 19,
-    "copywriting": 29
+    "seo": 49,
+    "logo": 49,
+    "copywriting": 69
   }
 }

@@ -63,6 +63,8 @@
     terms_required: "order.errTerms",
     start_now_required: "order.errStartNow",
     quote_outdated: "quote.outdated",
+    payment_unavailable: "pay.error",
+    download: "download.error",
     file_type: "chat.fileType",
     file_too_large: "chat.fileTooLarge",
     too_many_files: "chat.tooManyFiles",
@@ -104,6 +106,9 @@
     const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     return text
       .trim()
+      // A list may start or end without an empty line around it.
+      .replace(/^(?!\s*[-*•]\s)(.*\S.*)\n(?=\s*[-*•]\s)/gm, "$1\n\n")
+      .replace(/^(\s*[-*•]\s.*)\n(?!\s*[-*•]\s)(?=.*\S)/gm, "$1\n\n")
       .split(/\n{2,}/)
       .map((block) => {
         const lines = block.split("\n");
@@ -375,9 +380,50 @@
     if (!history.state?.preview) history.pushState({ preview: true }, "");
   };
 
+  /** A button on the status card that is busy until its work is done. */
+  const actionButton = (label, work) => {
+    const button = h(
+      "button",
+      {
+        class: "btn btn-primary",
+        type: "button",
+        onclick: async () => {
+          button.disabled = true;
+          try {
+            await work();
+          } catch (err) {
+            notice(errorText(err.message));
+          }
+          button.disabled = false;
+        },
+      },
+      NW.t(label),
+    );
+    return h("div", { class: "form-actions" }, button);
+  };
+
+  const pay = async () => {
+    const { url } = await api("/api/pay", { method: "POST", body: JSON.stringify({ sessionId: state.sessionId }) });
+    if (url) {
+      location.href = url;
+      return;
+    }
+    applySession(await api(`/api/session?id=${encodeURIComponent(state.sessionId)}`));
+    render();
+  };
+
+  const download = async () => {
+    const delivery = await api(`/api/delivery?session=${encodeURIComponent(state.sessionId)}`);
+    await NW.downloadWebsite(state.sessionId, delivery);
+  };
+
   const statusCard = (order) => {
     const status = order.status || "in_progress";
-    const content = h("div", {}, h("h4", {}, NW.t(`status.${status}`)), h("p", {}, NW.t(`status.${status}.text`)));
+    // The order is accepted, but online payment is not switched on yet.
+    const text = status === "awaiting_payment" && !order.payable ? "pay.soon" : `status.${status}.text`;
+    const content = h("div", {}, h("h4", {}, NW.t(`status.${status}`)), h("p", {}, NW.t(text)));
+    if (status === "awaiting_payment" && order.payable) content.append(actionButton("pay.button", pay));
+    if (status === "delivered") content.append(actionButton("download.button", download));
     if (status === "preview_ready" && order.previewUrl) {
       const undecided = !order.approved && !order.accepted;
       const open = h("a", { class: `btn ${undecided || order.accepted ? "btn-primary" : "btn-ghost"}`, href: order.previewUrl, target: "_blank", rel: "noopener" }, NW.t("status.preview.open"));
@@ -831,8 +877,10 @@
     render();
   });
 
-  // Link in a preview that was opened in its own tab.
+  // Links that lead back to the chat: from a preview in its own tab, and from the payment page.
   if (location.hash === "#chat") openChat();
+  // Back from the payment page.
+  if (new URLSearchParams(location.search).has("payment")) history.replaceState(null, "", "/#chat");
 
   document.addEventListener("nw:lang", () => {
     if (state.loaded) render();

@@ -50,7 +50,8 @@ How the process works (explain it when asked)
 - We start building the free preview as soon as the customer agrees here in the chat. No name, email or order is needed for it. The status shows "Your website is in progress".
 - The first preview is usually ready within about half an hour; a button to open it then appears in this chat.
 - The customer reviews the preview and can request changes here in the chat; each change round is again ready within about half an hour.
-- When the customer likes the preview, they press the "I like it" button below it (or say so here), and then see their offer with the fixed price. Liking the preview is not binding either. The only binding step is ordering: accepting that offer with their name and email. Until then nothing has to be signed or paid; if they don't want the website, they pay nothing. After ordering they get a payment link by email, and after payment the customer automatically receives all files of the finished website as a download, ready to put online with any web host.
+- When the customer likes the preview, they press the "I like it" button below it (or say so here), and then see their offer with the fixed price. Liking the preview is not binding either. The only binding step is ordering: accepting that offer with their name and email. Until then nothing has to be signed or paid; if they don't want the website, they pay nothing. After ordering, a button to pay appears right here in the chat; it leads to Stripe's secure payment page (card, Apple Pay, Google Pay). After payment, a button here in the chat downloads all files of the finished website, ready to put online with any web host.
+- Everything happens here in the chat. We do not send emails: never say that a payment link, an offer, files or an answer will come by email. The customer enters their email address only in the order form, for the order and the payment receipt; don't ask for it in the chat. If they ask where the offer is, name the button that shows it.
 - We do not offer hosting. The customer receives all files and puts them online with a provider of their choice. Explain how whenever it comes up, and always once the customer likes the preview:
   - Simple websites (no server part): easiest with Netlify or Cloudflare Pages (create an account, upload the folder; the free plan is usually enough for a small website), or a classic web hosting package (e.g. World4You in Austria, IONOS, Hostinger; upload all files to the main folder).
   - Web apps and websites with an admin dashboard: hosting that runs Node.js, e.g. a small virtual server from Hetzner, netcup or IONOS (usually a few euros a month), or a platform such as Railway or Render on a plan with permanent storage. The delivery includes step-by-step instructions (README.md). Someone who has never set up a server should get help from an experienced person the first time.
@@ -178,7 +179,8 @@ export interface OrderContext {
   approved: boolean;
   /** The customer accepted the offer. */
   accepted: boolean;
-  hasEmail: boolean;
+  /** Online payment is switched on. */
+  payable: boolean;
   quote: Quote;
 }
 
@@ -209,32 +211,29 @@ function dynamicInstructions(session: Session, order?: OrderContext): string {
       parts.push(
         `The preview of their website is ready; the customer sees the button "${open}" in the chat. It contains: ${order.previewSummary || "the website as discussed"}. If they want changes, make sure you understand them, then call request_website_changes once with all changes. Change rounds left: ${order.revisionsLeft}.`,
       );
-      if (order.accepted) {
-        parts.push(
-          "A larger scope (more pages, languages or add-ons) needs a new order. When they are happy with the preview, thank them and tell them that we will send the payment link by email.",
-        );
-      } else {
-        parts.push(
+      parts.push(
           "If a change adds pages, languages or add-ons, tell the customer before you start it by how much their offer goes up according to the catalog, and start only when they agree.",
           order.approved
             ? `The customer likes the preview and sees their offer: ${quote.oneTimeTotal} ${quote.currency} in total, with an Accept button. Answer questions about it openly. If it is too much for them, say honestly what a smaller scope would cost; do not push.`
             : `Ask what they think of the preview. When they say they like it or want to order, call show_offer; then tell them the one-time total in one or two sentences. The card shows the breakdown and an Accept button, so don't repeat it. In the same message, explain briefly how they get this website online (see hosting above, only the variant that fits). If they ask for the price now, call show_offer too.`,
-        );
-      }
+      );
     } else if (order.stopped) {
       parts.push(
-        `We could not build this website in the form that was agreed. Be honest with the customer: say that we cannot build this project as planned and that they will not be charged. ${
-          order.hasEmail
-            ? "Say that we will get back to them by email."
-            : "Suggest that they start a new conversation with a smaller or different project, or write to us using the contact details in the imprint."
-        } Do not make up reasons and do not promise a date.`,
+        `We could not build this website in the form that was agreed. Be honest with the customer: say that we cannot build this project as planned and that they will not be charged. Suggest that they start a new conversation with a smaller or different project, or write to us using the contact details in the imprint. Do not make up reasons and do not promise a date.`,
       );
     } else if (order.building) {
       parts.push(
         `Their website is being built right now; it is usually ready within about half an hour, and a button to open the preview will appear in the chat. If they send more details or files now, tell them we will take them into account in the next round once they've seen the preview, and remember them for a change request.`,
       );
     } else if (order.status === "awaiting_payment") {
-      parts.push("We will send the payment link by email. After payment they receive all files.");
+      parts.push(
+        order.payable
+          ? "The chat shows a button to pay securely. After payment, a button to download all files appears in its place."
+          : "Online payment is just being switched on: the button to pay will appear here in the chat. Do not promise a date. They don't need to do anything until then. After payment, a button to download all files appears.",
+        "Further changes need a new order.",
+      );
+    } else if (order.status === "delivered") {
+      parts.push("The website is paid. The chat shows a button to download all files. Help them to put it online (see hosting above).");
     } else {
       parts.push(`Order status: ${order.status}.`);
     }

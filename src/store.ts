@@ -44,11 +44,18 @@ export async function saveOrder(env: Env, order: Order): Promise<void> {
   });
 }
 
+/**
+ * Whether this is a binding order. The offer is accepted after the preview, so an
+ * order from before that rule is an open offer again while its preview is shown.
+ */
+export const isAccepted = (order: Order): boolean =>
+  Boolean(order.termsAcceptedAt) && order.status !== "in_progress" && order.status !== "preview_ready";
+
 /** The part of an order the chat may show. */
 export const orderStatus = (order: Order): NonNullable<Session["order"]> => ({
   id: order.id,
   status: order.status,
   previewUrl: order.previewUrl,
   ...(order.previewApprovedAt ? { approved: true } : {}),
-  ...(order.termsAcceptedAt ? { accepted: true } : {}),
+  ...(isAccepted(order) ? { accepted: true } : {}),
 });

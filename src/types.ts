@@ -9,6 +9,10 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   /** Optional: only needed for local testing against a mock API. */
   ANTHROPIC_BASE_URL?: string;
+  /** Secret: key of the Stripe account that receives the payments. Without it, payments are off. */
+  STRIPE_SECRET_KEY?: string;
+  /** Optional: only needed for local testing against a mock API. */
+  STRIPE_BASE_URL?: string;
   /** Secret: token for the /api/admin endpoints. */
   ADMIN_TOKEN?: string;
   /** Model of the sales chat, which also prepares the quote. */
@@ -83,6 +87,9 @@ export interface Order {
   previewSummary?: string;
   /** When the customer accepted the offer and the terms and asked for immediate delivery (proof for the right of withdrawal). */
   termsAcceptedAt?: number;
+  /** The payment page of this order at Stripe. */
+  checkoutId?: string;
+  paidAt?: number;
   startNowRequestedAt?: number;
 }
 

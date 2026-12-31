@@ -12,7 +12,7 @@ Website für Cyavo: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und
 - **Admin-Dashboard** (Extra `admin`): Bei Onlineshops schlägt die KI es von sich aus vor. Der Shop bekommt dann einen eigenen Server-Teil mit Datenbank (wie eine Web-App) und einen geschützten Bereich für Produkte, Lagerstand, Bestellungen, Kunden, Anfragen und Einnahmen. Es kann auch vor der Bestellung in einer Änderungsrunde dazukommen; die vorhandenen Seiten ziehen dabei nach `public/` um.
 - **Anrede:** Die KI, die Oberfläche auf Deutsch und die gebauten Websites siezen, außer der Kunde wünscht es ausdrücklich anders.
 - **Hosting-Erklärung:** Nach „Gefällt mir“ erklärt der Chat, wie die Website online kommt (`src/hosting.ts`, eigener Text für einfache Websites und für Websites mit Server-Teil). Cyavo selbst bietet kein Hosting an.
-- **Erst die Vorschau, dann der Preis:** Sobald der Kunde im Chat zustimmt, baut das gewählte Modell (Swell) im Hintergrund eine kostenlose, unverbindliche Vorschau aus dem Chat und den Dateien. Danach erscheint „Vorschau öffnen“. Erst nach „Gefällt mir“ sieht der Kunde das Angebot mit Festpreis und kann mit Name und E-Mail zahlungspflichtig bestellen (Status `awaiting_payment`). Fragt jemand vorher nach dem Preis, nennt die KI ihn offen aus der Preisliste.
+- **Erst die Vorschau, dann der Preis:** Sobald der Kunde im Chat zustimmt, baut das gewählte Modell (Swell) im Hintergrund eine kostenlose, unverbindliche Vorschau aus dem Chat und den Dateien. Danach erscheint „Vorschau öffnen“. Erst nach „Gefällt mir“ sieht der Kunde das Angebot mit Festpreis und kann mit Name und E-Mail zahlungspflichtig bestellen (Status `awaiting_payment`). Danach erscheint im Chat „Jetzt sicher bezahlen“ (Stripe Checkout, `src/payments.ts`) und nach der Zahlung „Website herunterladen“ (ZIP mit Anleitung und Bestellbestätigung, Status `delivered`). E-Mails werden keine verschickt. Fragt jemand vorher nach dem Preis, nennt die KI ihn offen aus der Preisliste.
 - **Schutz fürs Guthaben:** Eine Vorschau kostet je nach Größe etwa 1 bis 2 US-Dollar, mit Admin-Dashboard mehr, an API-Guthaben; darum höchstens 3 neue Vorschauen pro IP-Adresse und Tag (`MAX_PREVIEWS_PER_IP_PER_DAY` in `src/index.ts`)
 - **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Cyavo“, für Suchmaschinen gesperrt und abgeschottet von der Cyavo-Seite (Sandbox)
 - **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
@@ -63,6 +63,7 @@ Der Speicher für Gespräche und Bestellungen (`NORDWAVE_KV`) ist bereits angele
 
 Cloudflare-Dashboard → Workers & Pages → **cyavo** → Settings → Variables and Secrets → Add:
 - `ANTHROPIC_API_KEY` (Typ: Secret): dein Claude-API-Key
+- `STRIPE_SECRET_KEY` (Typ: Secret): geheimer Schlüssel deines Stripe-Kontos (`sk_test_…` zum Testen, `sk_live_…` für echte Zahlungen). Ohne ihn können Kunden bestellen, aber noch nicht bezahlen.
 - `ADMIN_TOKEN` (Typ: Secret): ein langes, zufälliges Passwort für den Admin-Zugang
 
 ## Lokal testen
@@ -192,6 +193,4 @@ Fertig: automatischer Bau der Website, Vorschau mit Wasserzeichen, Änderungsrun
 
 Noch offen:
 
-1. Freigabe → Zahlung an Cyavo über Stripe Checkout (im Moment sagt die KI nach der Freigabe nur, dass der Zahlungslink per E-Mail kommt — es wird aber noch keiner verschickt)
-2. Nach erfolgreicher Zahlung automatisch: Download-Link (ZIP) mit Anleitung zum Online-Stellen
-3. E-Mail-Benachrichtigungen an den Kunden und an dich (neue Bestellung, Vorschau fertig, Bau fehlgeschlagen)
+1. E-Mail-Benachrichtigungen an den Kunden und an dich (neue Bestellung, Vorschau fertig, Bau fehlgeschlagen)

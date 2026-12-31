@@ -2,7 +2,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { LANGUAGE_NAMES, createClient, runAssistantTurn, type OrderContext, type ScopeInput } from "./assistant";
 import { hostingText, type HostingKind } from "./hosting";
 import { MAX_REVISIONS, checkBuilds, ensureBuild, resumeBuild, servePreview, startBuild } from "./build";
-import { loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
+import { deliveryOf } from "./delivery";
+import { paymentsEnabled, refreshPayment, startCheckout } from "./payments";
+import { isAccepted, loadOrder, loadSession, orderStatus, saveOrder, saveSession, type SessionSummary } from "./store";
 import {
   FileError,
   MAX_FILES_PER_SESSION,
@@ -56,7 +58,7 @@ function publicQuote(quote: Quote) {
 }
 
 /** What the browser may see of a session. */
-function publicSession(session: Session) {
+function publicSession(env: Env, session: Session) {
   return {
     sessionId: session.id,
     messages: session.transcript.map(({ role, text, files, hosting }) => ({
@@ -74,7 +76,9 @@ function publicSession(session: Session) {
     })),
     // The price is shown only after the customer has approved the preview.
     quote: session.quote && offerVisible(session.order) ? publicQuote(session.quote) : null,
-    order: session.order ?? null,
+    order: session.order
+      ? { ...session.order, ...(session.order.status === "awaiting_payment" && paymentsEnabled(env) ? { payable: true } : {}) }
+      : null,
   };
 }
 
@@ -182,7 +186,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   // The browser sent this message again (e.g. the connection dropped): answer it from what we saved.
   const clientId = input.clientId && /^[\w-]{8,64}$/.test(input.clientId) ? input.clientId : undefined;
   if (clientId && session.lastRequest?.id === clientId) {
-    return json({ ...publicSession(session), reply: session.lastRequest.reply, newQuote: session.lastRequest.newQuote });
+    return json({ ...publicSession(env, session), reply: session.lastRequest.reply, newQuote: session.lastRequest.newQuote });
   }
   session.lang = normalizeLang(input.lang ?? session.lang);
   if (session.userTurns >= MAX_USER_TURNS) return error("conversation_limit", 429);
@@ -198,8 +202,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
         stopped: order.status === "in_progress" && Boolean(order.build?.permanent),
         previewSummary: order.previewSummary,
         approved: Boolean(order.previewApprovedAt),
-        accepted: Boolean(order.termsAcceptedAt),
-        hasEmail: Boolean(order.email),
+        accepted: isAccepted(order),
+        payable: paymentsEnabled(env),
         quote: order.quote,
         revisionsLeft: Math.max(0, MAX_REVISIONS - (order.changeLog?.length ?? 0)),
       }
@@ -226,7 +230,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       return "All included change rounds are used up. Tell the customer politely that further changes are not included in this order.";
     }
     if (isSiteModel(input.siteModel)) order.siteModel = input.siteModel;
-    if (!order.termsAcceptedAt) {
+    if (!isAccepted(order)) {
       // Not ordered yet: a larger or smaller scope changes the offer that is shown later.
       const { quote } = order;
       if (needsServer(quote) && !needsServer(scope)) {
@@ -267,7 +271,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       result = await runAssistantTurn(client, env, session, content, orderContext, actions);
     }
     if (!result.text && !result.preview && !result.offerShown) {
-      return json({ ...publicSession(session), reply: null, error: "no_reply" });
+      return json({ ...publicSession(env, session), reply: null, error: "no_reply" });
     }
     session.userTurns += 1;
     if (incoming.length > 0) session.files = [...(session.files ?? []), ...incoming.map((f) => f.meta)];
@@ -290,7 +294,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       next.order.sessionSavedAt = session.updatedAt;
       await launchBuild(env, next.order, next.changes);
     }
-    return json({ ...publicSession(session), reply: result.text, newQuote: result.offerShown });
+    return json({ ...publicSession(env, session), reply: result.text, newQuote: result.offerShown });
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
       console.error("Claude API error", err.status, err.message);
@@ -333,8 +337,19 @@ const countPreview = async (env: Env, request: Request) =>
 
 /** The customer likes the preview: from now on the offer is shown. Null if there is nothing to approve. */
 async function approvePreview(env: Env, order: Order): Promise<Quote | null> {
-  if (order.status !== "preview_ready" || order.termsAcceptedAt) return null;
+  if (order.status !== "preview_ready") return null;
   if (!order.previewApprovedAt) {
+    // Our prices went down since the preview was started: the customer gets the lower price.
+    const { quote } = order;
+    const current = buildQuote({
+      package: quote.package,
+      total_pages: quote.totalPages,
+      extra_languages: quote.extraLanguages,
+      addons: quote.addons,
+      summary: quote.summary,
+      build_effort: quote.buildEffort,
+    });
+    if (current.oneTimeTotal < quote.oneTimeTotal) order.quote = current;
     order.previewApprovedAt = Date.now();
     await saveOrder(env, order);
   }
@@ -368,7 +383,7 @@ async function handleApprove(request: Request, env: Env): Promise<Response> {
     if (first) explainHosting(session, needsServer(quote) ? "server" : "files");
   }
   await saveSession(env, session);
-  return json(publicSession(session));
+  return json(publicSession(env, session));
 }
 
 const isBillingError = (err: Error) => /credit balance|billing/i.test(err.message);
@@ -424,10 +439,15 @@ async function handleGetSession(url: URL, env: Env): Promise<Response> {
       } catch (err) {
         console.error("Could not start build", order.id, err);
       }
+      try {
+        await refreshPayment(env, order);
+      } catch (err) {
+        console.error("Could not check payment", order.id, err);
+      }
       session.order = orderStatus(order);
     }
   }
-  return json(publicSession(session));
+  return json(publicSession(env, session));
 }
 
 /** The customer accepts the offer after seeing the preview: this is the binding order. */
@@ -446,7 +466,7 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
   if (!session) return error("not_found", 404);
   const order = session.order ? await loadOrder(env, session.order.id) : null;
   if (!order) return error("no_quote", 400);
-  if (!order.termsAcceptedAt) {
+  if (!isAccepted(order)) {
     if (order.status !== "preview_ready" || !order.previewApprovedAt) return error("no_quote", 400);
     if (body?.quoteId !== order.quote.id) return error("quote_outdated", 409);
     const now = Date.now();
@@ -455,7 +475,36 @@ async function handleCreateOrder(request: Request, env: Env): Promise<Response> 
   }
   session.order = orderStatus(order);
   await saveSession(env, session);
-  return json(publicSession(session));
+  return json(publicSession(env, session));
+}
+
+/** Opens the payment page for an accepted offer. */
+async function handlePay(request: Request, url: URL, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!isUuid(body?.sessionId)) return error("invalid_session", 400);
+  const session = await loadSession(env, body.sessionId);
+  const order = session?.order ? await loadOrder(env, session.order.id) : null;
+  if (!session || !order) return error("not_found", 404);
+  if (order.status !== "awaiting_payment" || !isAccepted(order)) return error("not_payable", 409);
+  if (!paymentsEnabled(env)) return error("payment_unavailable", 503);
+  try {
+    // No address: the order has already been paid, and the chat shows the download.
+    return json({ url: await startCheckout(env, order, url.origin) });
+  } catch (err) {
+    console.error("Could not start payment", order.id, err);
+    return error("payment_unavailable", 502);
+  }
+}
+
+/** The finished website, only after payment. */
+async function handleDelivery(url: URL, env: Env): Promise<Response> {
+  const id = url.searchParams.get("session");
+  if (!isUuid(id)) return error("invalid_session", 400);
+  const session = await loadSession(env, id);
+  const order = session?.order ? await loadOrder(env, session.order.id) : null;
+  if (!order || order.status !== "delivered") return error("not_found", 404);
+  const delivery = await deliveryOf(env, order);
+  return delivery ? json(delivery) : error("not_found", 404);
 }
 
 function isAdmin(request: Request, env: Env): boolean {
@@ -577,6 +626,8 @@ export default {
     if (url.pathname === "/api/session" && request.method === "GET") return handleGetSession(url, env);
     if (url.pathname === "/api/file" && request.method === "GET") return handleGetFile(url, env);
     if (url.pathname === "/api/approve" && request.method === "POST") return handleApprove(request, env);
+    if (url.pathname === "/api/pay" && request.method === "POST") return handlePay(request, url, env);
+    if (url.pathname === "/api/delivery" && request.method === "GET") return handleDelivery(url, env);
     if (url.pathname === "/api/order" && request.method === "POST") return handleCreateOrder(request, env);
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, url, env);
     return error("not_found", 404);
