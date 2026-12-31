@@ -9,7 +9,7 @@ Website für Cyavo: Webdesign-Studio mit KI-Projektchat, Festpreis-Angeboten und
 - Preise werden immer vom Server aus `public/pricing.json` berechnet, nie von der KI
 - Kunden können im Chat Dateien schicken: über die Büroklammer, per Drag & Drop oder durch Einfügen (Strg+V). Erlaubt sind Bilder (JPG, PNG, WebP, GIF, SVG), PDFs, Word-Dokumente (.docx) und Textdateien, bis 10 MB pro Datei, 5 pro Nachricht und 30 pro Gespräch. Große Fotos werden vor dem Hochladen automatisch verkleinert. Die KI sieht Bilder und PDFs und liest den Text aus Word- und Textdateien. Die Originale werden dauerhaft gespeichert und sind für den Bau der Website abrufbar.
 - **Web-Apps zum Selbst-Hosten** (Paket `webapp`, z. B. soziale Netzwerke, Mitgliederbereiche, Buchungssysteme mit Login): Cyavo baut die komplette App mit Server (Node.js), Datenbank (SQLite) und Benutzerkonten und liefert den Quellcode samt Einrichtungsanleitung. Der Kunde betreibt sie auf seinem eigenen Server. Die Vorschau zeigt eine klickbare Demo mit Beispieldaten; der Server-Code ist in der Vorschau nicht sichtbar. Preis in `public/pricing.json` (Platzhalter: 3.990 €), auf der Startseite noch nicht als eigene Preiskarte.
-- **Automatischer Website-Bau:** Direkt nach der Bestellung baut Claude Sonnet 5.5 im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
+- **Automatischer Website-Bau:** Direkt nach der Bestellung baut Claude Sonnet 5.6 im Hintergrund die komplette Website aus dem Chat und den Dateien des Kunden. Den Aufwand (low/medium/high) hat Claude schon beim Angebot festgelegt. Danach erscheint im Chat „Deine Vorschau ist fertig“ mit dem Knopf „Vorschau öffnen“.
 - **Vorschau:** läuft unter `/preview/BESTELL-ID/`, mit Wasserzeichen „Preview · Cyavo“, für Suchmaschinen gesperrt und abgeschottet von der Cyavo-Seite (Sandbox)
 - **Änderungen:** Der Kunde schreibt seine Wünsche in den Chat, die KI fasst sie zusammen und startet eine neue Version (bis zu 5 Änderungsrunden pro Bestellung)
 - **Bau ohne Abbruch (Cloudflare Workflows, Gratis-Tarif):** Jeder Bau läuft für sich, mehrere Kunden gleichzeitig. Claude plant zuerst das Design und alle Dateien und schreibt die Website dann in mehreren mittelgroßen Teilen (gemeinsame Styles und Startseite zuerst, dann die übrigen Seiten parallel). Jeder fertige Teil wird sofort gespeichert. Ist ein Teil zu lang, wird er automatisch halbiert; fehlt eine Datei, wird sie nachgeliefert.
@@ -145,7 +145,7 @@ Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered
 
 ## KI-Modell und Aufwand
 
-- Website-Bau und Änderungsrunden: **Claude Sonnet 5.5** (`MODEL` in `wrangler.toml`)
+- Website-Bau und Änderungsrunden: **Claude Sonnet 5.6** (`MODEL` in `wrangler.toml`)
 - Verkaufschat mit Beratung und Angebot: **Claude Haiku 5.5** (`CHAT_MODEL` in `wrangler.toml`), deutlich günstiger
 - Verkaufschat: Aufwand `low` (schnelle, günstige Antworten; änderbar über `CHAT_EFFORT` in `wrangler.toml`)
 - Bau der Website: Beim Erstellen des Angebots entscheidet Claude selbst anhand von Größe und Umfang, ob `low`, `medium` oder `high` nötig ist. Der Wert wird in der Bestellung gespeichert (`quote.buildEffort`), der Kunde sieht ihn nicht.

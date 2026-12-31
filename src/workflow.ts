@@ -28,10 +28,10 @@ import type { BuildJob, Env, Order, Session, StoredFile } from "./types";
 
 /** Waiting for a response costs no CPU time; the limit is generous. */
 const REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
-/** Room for one part; a part is planned at around a third of it. */
-const PART_MAX_TOKENS = 32000;
+/** Room for one part and the thinking before it; a part is planned at around a third of it. */
+const PART_MAX_TOKENS = 48000;
 const SINGLE_FILE_MAX_TOKENS = 64000;
-const PLAN_MAX_TOKENS = 16000;
+const PLAN_MAX_TOKENS = 32000;
 const PART_BUDGET = 14000;
 const SIZE_TOKENS = { small: 2500, medium: 6000, large: 12000 } as const;
 /** Parts written at the same time. */
@@ -346,6 +346,9 @@ function responseText(response: Anthropic.Beta.BetaMessage): string {
     .join("");
 }
 
+/** The model could not produce output in the requested format; the content must not be used. */
+const schemaFailed = (response: Anthropic.Beta.BetaMessage) => (response.stop_reason as string) === "schema_enforcement_failed";
+
 /** Reads the reason a step failed, as far as the customer's build is concerned. */
 function waitingReason(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
@@ -501,7 +504,7 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     const client = createClient(this.env);
     const response = await client.beta.messages.create(
       {
-        model: this.env.MODEL || "claude-sonnet-5-5",
+        model: this.env.MODEL || "claude-sonnet-5-6",
         max_tokens: maxTokens,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
@@ -522,6 +525,7 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
     if (stored) return stored;
     const response = await this.ask(job, prepared, prepared.change ? CHANGE_PLAN_TASK : PLAN_TASK, PLAN_SCHEMA, PLAN_MAX_TOKENS);
     if (response.stop_reason === "max_tokens") throw new Error("The plan was cut off");
+    if (schemaFailed(response)) throw new Error("The plan did not match the expected format");
     const plan = checkedPlan(JSON.parse(responseText(response)), prepared);
     await this.env.NORDWAVE_KV.put(planKey(job), JSON.stringify(plan), { expirationTtl: DRAFT_TTL });
     return plan;
@@ -559,6 +563,11 @@ export class BuildWorkflow extends WorkflowEntrypoint<Env, BuildJob> {
 
     const response = await this.ask(job, prepared, task, FILES_SCHEMA, paths.length > 1 ? PART_MAX_TOKENS : SINGLE_FILE_MAX_TOKENS);
     if (response.stop_reason === "max_tokens") return { split: true };
+    if (schemaFailed(response)) {
+      // Unusable output: smaller parts right away, a single file is tried again.
+      if (paths.length > 1) return { split: true };
+      throw new Error("The part did not match the expected format");
+    }
 
     const output = JSON.parse(responseText(response)) as { files?: { path?: unknown; content?: unknown }[] };
     const wanted = new Set(paths);

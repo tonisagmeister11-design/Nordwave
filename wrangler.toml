@@ -12,7 +12,7 @@ id = "79bc6599a8e1470ba1a3618d6694a715"
 
 [vars]
 # Builds the websites and the change rounds
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 # Sales chat: advises the customer and prepares the quote
 CHAT_MODEL = "claude-haiku-5-5"
 # Effort for the sales chat: low | medium | high
