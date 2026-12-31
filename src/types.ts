@@ -9,7 +9,10 @@ export interface Env {
   ANTHROPIC_BASE_URL?: string;
   /** Secret: token for the /api/admin endpoints. */
   ADMIN_TOKEN?: string;
+  /** Model that builds the websites. */
   MODEL?: string;
+  /** Model of the sales chat, which also prepares the quote. */
+  CHAT_MODEL?: string;
   CHAT_EFFORT?: string;
   /** Website builds run as Workflows: each order on its own, with automatic retries. */
   BUILD_WORKFLOW: Workflow<BuildJob>;

@@ -145,7 +145,8 @@ Mögliche Status: `in_progress`, `preview_ready`, `awaiting_payment`, `delivered
 
 ## KI-Modell und Aufwand
 
-- Modell: **Claude Sonnet 5.5** (`MODEL` in `wrangler.toml`)
+- Website-Bau und Änderungsrunden: **Claude Sonnet 5.5** (`MODEL` in `wrangler.toml`)
+- Verkaufschat mit Beratung und Angebot: **Claude Haiku 5.5** (`CHAT_MODEL` in `wrangler.toml`), deutlich günstiger
 - Verkaufschat: Aufwand `low` (schnelle, günstige Antworten; änderbar über `CHAT_EFFORT` in `wrangler.toml`)
 - Bau der Website: Beim Erstellen des Angebots entscheidet Claude selbst anhand von Größe und Umfang, ob `low`, `medium` oder `high` nötig ist. Der Wert wird in der Bestellung gespeichert (`quote.buildEffort`), der Kunde sieht ihn nicht.
 
