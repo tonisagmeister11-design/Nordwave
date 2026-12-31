@@ -190,7 +190,7 @@ function dynamicInstructions(session: Session, order?: OrderContext): string {
   const [open, like, accept, prices] = LABELS[session.lang] ?? LABELS.en;
   const parts = [
     `The website is shown to this customer in ${language}. Reply in ${language} unless the customer writes in another language; then reply in their language.`,
-    `When you mention a button or section, use its exact name as the customer sees it: "${open}" (opens the preview), "${like}" (below the finished preview), "${accept}" (on the offer), "${prices}" (section of the website with all prices).`,
+    `When you mention a button or section, use its exact name as the customer sees it: "${open}" (opens the preview), "${like}" (below the finished preview and at the top of the opened preview), "${accept}" (on the offer), "${prices}" (section of the website with all prices).`,
   ];
   if (session.order && order) {
     const { quote } = order;

@@ -149,16 +149,20 @@ const WATERMARK_TILE = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220"><text x="20" y="130" transform="rotate(-24 160 110)" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="rgba(127,127,127,0.13)">PREVIEW · CYAVO</text></svg>`,
 );
 
-/** Marks the page as a preview: a label and a light pattern over the whole page. */
-const WATERMARK = `
+/**
+ * Marks the page as a preview: a label and a light pattern over the whole page.
+ * In its own tab the label leads back to the chat; inside the chat there is a bar for that.
+ */
+const watermark = (ownTab: boolean) => `
 <div aria-hidden="true" style="position:fixed;inset:0;z-index:2147483646;pointer-events:none;background-image:url('data:image/svg+xml,${WATERMARK_TILE}')"></div>
-<div style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;padding:8px 16px;border-radius:999px;background:rgba(10,14,28,0.86);color:#fff;font:600 13px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:0.02em;box-shadow:0 6px 24px rgba(0,0,0,0.28)">Preview · Cyavo</div>
+<${ownTab ? 'a href="/#chat"' : "div"} style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:${ownTab ? "auto" : "none"};text-decoration:none;white-space:nowrap;padding:8px 16px;border-radius:999px;background:rgba(10,14,28,0.86);color:#fff;font:600 13px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:0.02em;box-shadow:0 6px 24px rgba(0,0,0,0.28)">${ownTab ? "← Cyavo · Chat</a>" : "Preview · Cyavo</div>"}
 `;
 
-function withWatermark(html: string): string {
+function withWatermark(html: string, ownTab: boolean): string {
+  const mark = watermark(ownTab);
   const robots = '<meta name="robots" content="noindex, nofollow">';
   let out = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (tag) => `${tag}${robots}`) : robots + html;
-  out = /<\/body>/i.test(out) ? out.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${WATERMARK}</body>`) : out + WATERMARK;
+  out = /<\/body>/i.test(out) ? out.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => `${mark}</body>`) : out + mark;
   return out;
 }
 
@@ -169,9 +173,10 @@ const PREVIEW_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "cache-control": "no-cache",
+  vary: "Sec-Fetch-Dest",
 };
 
-export async function servePreview(env: Env, url: URL): Promise<Response> {
+export async function servePreview(env: Env, request: Request, url: URL): Promise<Response> {
   const match = url.pathname.match(/^\/preview\/([0-9a-f-]{36})(\/.*)?$/i);
   if (!match) return new Response("Not found", { status: 404 });
   if (!match[2]) return Response.redirect(`${url.origin}/preview/${match[1]}/`, 301);
@@ -195,6 +200,6 @@ export async function servePreview(env: Env, url: URL): Promise<Response> {
   const content = site.files[root + path];
   if (content === undefined) return new Response("Not found", { status: 404, headers: PREVIEW_HEADERS });
   const ext = path.split(".").pop() ?? "";
-  const body = ext === "html" ? withWatermark(content) : content;
+  const body = ext === "html" ? withWatermark(content, request.headers.get("sec-fetch-dest") === "document") : content;
   return new Response(body, { headers: { ...PREVIEW_HEADERS, "content-type": CONTENT_TYPES[ext] ?? "application/octet-stream" } });
 }

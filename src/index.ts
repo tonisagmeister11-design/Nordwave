@@ -552,7 +552,7 @@ export default {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url.origin}/</loc></url>\n</urlset>\n`;
       return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
     }
-    if (url.pathname.startsWith("/preview/")) return servePreview(env, url);
+    if (url.pathname.startsWith("/preview/")) return servePreview(env, request, url);
     if (!url.pathname.startsWith("/api/")) return serveStatic(request, url);
 
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);

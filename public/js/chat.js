@@ -317,31 +317,62 @@
   };
 
   /** "I like it": the offer with the price appears only now. */
-  const likeButton = () => {
-    const button = h(
+  const showOffer = async (button) => {
+    button.disabled = true;
+    try {
+      applySession(await api("/api/approve", { method: "POST", body: JSON.stringify({ sessionId: state.sessionId }) }));
+      render();
+      const card = el.body.querySelector(".quote-card, .order-form");
+      if (card) {
+        card.querySelector(".btn").focus({ preventScroll: true });
+        showFromTop(card);
+      }
+    } catch (err) {
+      notice(errorText(err.message));
+    }
+    button.disabled = false;
+  };
+
+  const likeButton = () =>
+    h("button", { class: "btn btn-ghost", type: "button", onclick: (event) => showOffer(event.currentTarget) }, NW.t("status.preview.like"));
+
+  // ---------- Preview, shown on top of the chat ----------
+
+  let viewer = null;
+
+  const closePreview = () => viewer && viewer.close();
+  // The back button of the phone or browser leads from the preview to the chat.
+  window.addEventListener("popstate", closePreview);
+
+  const openPreview = (order) => {
+    if (viewer) return;
+    const back = h("button", { class: "btn btn-ghost viewer-back", type: "button", onclick: closePreview }, icon("i-arrow"), NW.t("viewer.back"));
+    const like = h(
       "button",
       {
-        class: "btn btn-ghost",
+        class: "btn btn-primary",
         type: "button",
-        onclick: async () => {
-          button.disabled = true;
-          try {
-            applySession(await api("/api/approve", { method: "POST", body: JSON.stringify({ sessionId: state.sessionId }) }));
-            render();
-            const card = el.body.querySelector(".quote-card");
-            if (card) {
-              card.querySelector(".btn").focus({ preventScroll: true });
-              showFromTop(card);
-            }
-          } catch (err) {
-            button.disabled = false;
-            notice(errorText(err.message));
-          }
+        onclick: (event) => {
+          closePreview();
+          showOffer(event.currentTarget);
         },
       },
       NW.t("status.preview.like"),
     );
-    return button;
+    viewer = h(
+      "dialog",
+      { class: "viewer", "aria-label": NW.t("status.preview.open") },
+      h("div", { class: "viewer-bar" }, back, order.accepted ? null : like),
+      // The preview runs in its own sandbox (see PREVIEW_HEADERS in src/build.ts).
+      h("iframe", { src: order.previewUrl, title: NW.t("status.preview.open") }),
+    );
+    viewer.addEventListener("close", () => {
+      viewer.remove();
+      viewer = null;
+    });
+    document.body.append(viewer);
+    viewer.showModal();
+    if (!history.state?.preview) history.pushState({ preview: true }, "");
   };
 
   const statusCard = (order) => {
@@ -350,6 +381,12 @@
     if (status === "preview_ready" && order.previewUrl) {
       const undecided = !order.approved && !order.accepted;
       const open = h("a", { class: `btn ${undecided || order.accepted ? "btn-primary" : "btn-ghost"}`, href: order.previewUrl, target: "_blank", rel: "noopener" }, NW.t("status.preview.open"));
+      open.addEventListener("click", (event) => {
+        // With Ctrl, Cmd or Shift the preview still opens in its own tab.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || !window.HTMLDialogElement) return;
+        event.preventDefault();
+        openPreview(order);
+      });
       content.append(h("div", { class: "form-actions" }, open, undecided ? likeButton() : null));
     }
     return h("div", { class: `status-card ${status}` }, h("span", { class: "pulse", "aria-hidden": "true" }), content);
@@ -773,7 +810,7 @@
   });
   el.close.addEventListener("click", closeChat);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen() && !NW.model.closeMenu()) closeChat();
+    if (event.key === "Escape" && isOpen() && !viewer && !NW.model.closeMenu()) closeChat();
   });
 
   el.reset.addEventListener("click", () => {
@@ -789,6 +826,9 @@
     updateSendButton();
     render();
   });
+
+  // Link in a preview that was opened in its own tab.
+  if (location.hash === "#chat") openChat();
 
   document.addEventListener("nw:lang", () => {
     if (state.loaded) render();

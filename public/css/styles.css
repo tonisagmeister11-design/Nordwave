@@ -1359,6 +1359,59 @@ body.chat-open .chat {
   border-bottom: 1px solid var(--line);
 }
 
+/* The preview of the customer's website, on top of the chat. */
+.viewer {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: #040b13;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(10px + var(--safe-top)) max(12px, var(--safe-side)) 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.viewer-bar .btn {
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 16px;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.viewer-back svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transform: scaleX(-1);
+}
+
+.viewer iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+
 .chat-avatar {
   flex: none;
   width: 40px;
