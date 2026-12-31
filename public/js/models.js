@@ -25,13 +25,15 @@
   };
 
   /** Fills a .model-icon with the moving water of a model. */
-  const drawIcon = (node, id) => {
+  const drawIcon = (node, id, seen) => {
     if (node.dataset.icon === id) return node;
     node.dataset.icon = id;
     node.setAttribute("aria-hidden", "true");
     // One wave is 40 wide; three of them can move on by one without a visible seam.
     const paths = WAVES[id].map(([y, size]) => `<path d="M-40 ${y}q10 ${-size} 20 0t20 0 20 0 20 0 20 0 20 0V44H-40z"/>`);
-    node.innerHTML = `<svg viewBox="0 0 40 40">${paths.join("")}</svg>`;
+    node.querySelector("svg")?.remove();
+    node.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 40 40">${paths.join("")}</svg>`);
+    if (seen) NW.orbs.show(node, id, seen); // the living version, where the device can draw it
     return node;
   };
 
@@ -39,6 +41,7 @@
 
   const root = document.getElementById("model");
   const button = document.getElementById("model-button");
+  const buttonIcon = document.getElementById("model-icon");
   const label = document.getElementById("model-current");
   const list = document.getElementById("model-items");
   const menu = document.getElementById("model-menu");
@@ -49,6 +52,7 @@
   const setOpen = (open) => {
     root.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));
+    NW.orbs.wake();
   };
 
   NW.model = {
@@ -63,7 +67,7 @@
   };
 
   const draw = () => {
-    drawIcon(document.getElementById("model-icon"), NW.model.current);
+    drawIcon(buttonIcon, NW.model.current, () => document.body.classList.contains("chat-open"));
     label.textContent = MODELS.find((m) => m.id === NW.model.current).name;
     list.replaceChildren(
       ...MODELS.map((m) => {
@@ -72,8 +76,8 @@
         item.dataset.model = m.id;
         item.setAttribute("role", "menuitemradio");
         item.setAttribute("aria-checked", String(m.id === NW.model.current));
-        const icon = drawIcon(document.createElement("span"), m.id);
-        icon.className = "model-icon";
+        const icon = drawIcon(document.createElement("span"), m.id, isOpen);
+        icon.classList.add("model-icon");
         const name = document.createElement("strong");
         name.textContent = m.name;
         if (m.isNew) {
@@ -93,6 +97,7 @@
     NW.model.current = id;
     NW.store.set(CHOICE_KEY, id);
     draw();
+    NW.orbs.pulse(buttonIcon);
   };
 
   const items = () => [...list.children];
@@ -153,6 +158,7 @@
     // Without storage it would come back on every visit: leave it out.
     if (NW.store.get(NEWS_KEY) !== NEWS_ID) return;
     news.showModal();
+    NW.orbs.launch(news, NEWS_ID);
     news.focus({ preventScroll: true }); // the card, not one of its buttons
   };
 

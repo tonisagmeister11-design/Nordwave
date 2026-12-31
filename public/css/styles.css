@@ -2618,6 +2618,49 @@ body.chat-open .chat {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
 }
 
+/* The living version (orbs.js), a little larger than the icon because of its light */
+.model-icon .live-water {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  pointer-events: none;
+}
+
+.model-icon.live[data-icon] {
+  background: none;
+  box-shadow: none;
+}
+
+.model-icon.live svg,
+.model-icon.live[data-icon]::after {
+  display: none;
+}
+
+/* The choices rise one after the other */
+.model.open .model-menu button {
+  animation: model-in 0.42s var(--ease) both;
+}
+
+.model.open .model-menu button:nth-child(3) {
+  animation-delay: 0.04s;
+}
+
+.model.open .model-menu button:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.model.open .model-menu button:nth-child(1) {
+  animation-delay: 0.12s;
+}
+
+@keyframes model-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 .model-menu .model-icon {
   position: absolute;
   top: 50%;
@@ -2630,7 +2673,7 @@ body.chat-open .chat {
 /* Nothing moves where nobody sees it */
 .model:not(.open) .model-menu path,
 body:not(.chat-open) .model path {
-  animation-play-state: paused;
+  animation: none;
 }
 
 .news .model-icon {
@@ -2744,6 +2787,86 @@ body:not(.chat-open) .model path {
 @media (max-height: 620px) {
   .news-waves {
     height: 90px;
+  }
+}
+
+/* The launch (orbs.js) takes the place of the drawn waves and the icon */
+.news .live-water {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 250px;
+  pointer-events: none;
+}
+
+.news.live .news-waves {
+  height: 236px;
+  visibility: hidden;
+}
+
+.news.live .model-icon {
+  display: none;
+}
+
+.news.live .news-text {
+  position: relative;
+  z-index: 1;
+  padding-top: 0;
+}
+
+/* The words come up out of the water when the ball appears. */
+.news[open] .news-text > * {
+  animation: news-word 0.8s var(--ease) 0.55s both;
+}
+
+.news[open] .news-text > p {
+  animation-delay: 0.65s;
+}
+
+.news[open] .news-text > .news-actions {
+  animation-delay: 0.75s;
+}
+
+/* A light runs over the title once */
+.news-text h2 {
+  color: transparent;
+  background: linear-gradient(100deg, #fff 0 42%, #6ff0d0 47%, #8fbcff 53%, #fff 58% 100%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.news[open] .news-text h2 {
+  animation: news-word 0.8s var(--ease) 0.55s both, news-shine 1.6s cubic-bezier(0.4, 0, 0.2, 1) 1.25s both;
+}
+
+@keyframes news-word {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+@keyframes news-shine {
+  from {
+    background-position: 100% 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .news-text h2 {
+    color: CanvasText;
+    background: none;
+  }
+}
+
+@media (max-height: 620px) {
+  .news .live-water {
+    height: 160px;
+  }
+
+  .news.live .news-waves {
+    height: 150px;
   }
 }
 
@@ -2907,6 +3030,9 @@ body:not(.chat-open) .model path {
   }
 
   .news[open] .news-waves path,
+  .news[open] .news-text > *,
+  .news[open] .news-text h2,
+  .model.open .model-menu button,
   .model-icon path {
     animation: none;
   }

@@ -19,6 +19,9 @@
     uniform vec2 uRes;
     uniform float uTime;
     uniform float uScroll;
+    uniform vec3 uPointer; // place and strength of mouse or finger
+    uniform float uSurge;  // a swell runs through: on arrival and while scrolling
+    uniform vec3 uDrop;    // place and age of the last touch
 
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -60,6 +63,14 @@
 
       float shift = uScroll * 0.12;
 
+      // the water rises towards the pointer and carries rings away from a touch
+      float dx = p.x - uPointer.x * aspect;
+      float near = exp(-dx * dx * 7.0) * uPointer.z;
+      float away = length(p - vec2(uDrop.x * aspect, uDrop.y)) - uDrop.z * 0.55;
+      float ring = sin(away * 34.0) * exp(-abs(away) * 9.0) * exp(-uDrop.z * 1.7);
+      col += blue * exp(-length(p - vec2(uPointer.x * aspect, uPointer.y)) * 4.2) * 0.13 * uPointer.z;
+      col += mix(blue, teal, 0.6) * max(ring, 0.0) * 0.4;
+
       for (int i = 0; i < 5; i++) {
         float fi = float(i);
         float freq = 1.1 + fi * 0.32;
@@ -69,18 +80,23 @@
         float y = base
           + amp * sin(p.x * freq + t * (1.0 + fi * 0.35) + fi * 1.9)
           + 0.035 * sin(p.x * freq * 2.3 - t * 1.7 + fi)
-          + 0.08 * n;
+          + 0.08 * n
+          + near * (uPointer.y - base) * (0.34 - fi * 0.045)
+          + ring * 0.03
+          + uSurge * (0.05 + 0.028 * fi) * sin(p.x * (1.5 + fi * 0.2) - uTime * 1.5 + fi * 0.8);
 
         float d = uv.y - y;
         float sharp = 30.0 - fi * 3.5;
         float line = exp(-abs(d) * sharp);
         float core = exp(-abs(d) * sharp * 6.0);
+        float glint = pow(max(0.0, sin(p.x * (7.0 + fi) - uTime * (0.55 + fi * 0.09) + fi * 2.1)), 24.0) * core; // light running along the crest
         float fill = (1.0 - smoothstep(-0.015, 0.015, d)) * exp(d * 5.0);
 
         float m = 0.5 + 0.5 * sin(t * 1.6 + fi * 1.3 + p.x * 0.8);
         vec3 c = mix(mix(blue, teal, fi / 5.5), green, m * 0.2);
 
-        col += c * (line * 0.34 + core * 0.22 + fill * 0.045);
+        col += c * (line * 0.34 + core * (0.22 + 0.2 * uSurge + 0.25 * near) + fill * 0.045);
+        col += mix(c, vec3(1.0), 0.45) * glint * 0.42;
       }
 
       // vignette
@@ -126,6 +142,9 @@
   const uRes = gl.getUniformLocation(program, "uRes");
   const uTime = gl.getUniformLocation(program, "uTime");
   const uScroll = gl.getUniformLocation(program, "uScroll");
+  const uPointer = gl.getUniformLocation(program, "uPointer");
+  const uSurge = gl.getUniformLocation(program, "uSurge");
+  const uDrop = gl.getUniformLocation(program, "uDrop");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const RENDER_SCALE = 0.55; // the image is soft anyway, so render fewer pixels
@@ -150,13 +169,34 @@
     scrollTarget = window.scrollY / max;
   };
 
+  // Mouse, finger and touch, from 0 to 1 with the origin at the bottom left
+  let surge = 1; // the page opens with a swell that runs out
+  const pointer = { x: 0.5, y: 0.4, z: 0 };
+  const pointerTarget = { x: 0.5, y: 0.4, z: 0 };
+  const drop = { x: 0, y: 0, at: -1e6 };
+  const place = (event) => ({ x: event.clientX / window.innerWidth, y: 1 - event.clientY / (canvas.clientHeight || window.innerHeight) });
+  window.addEventListener("pointermove", (event) => Object.assign(pointerTarget, place(event), { z: 1 }), { passive: true });
+  window.addEventListener("pointerdown", (event) => Object.assign(drop, place(event), { at: clock }), { passive: true });
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, (event) => event.pointerType !== "mouse" && (pointerTarget.z = 0), { passive: true });
+  }
+  document.documentElement.addEventListener("pointerleave", () => (pointerTarget.z = 0));
+
   // Own clock, so the waves continue where they stopped after a pause instead of jumping ahead.
   let clock = 20000; // start mid-motion
   let last = 0;
   let frame = 0;
 
   const draw = () => {
+    const before = scroll;
     scroll += (scrollTarget - scroll) * 0.05;
+    const speed = Math.min(1, Math.abs(scroll - before) * 60);
+    surge = reducedMotion.matches ? 0 : Math.max(surge * 0.985, speed * 0.7);
+    for (const key of ["x", "y"]) pointer[key] += (pointerTarget[key] - pointer[key]) * 0.07;
+    pointer.z += (pointerTarget.z - pointer.z) * 0.04;
+    gl.uniform3f(uPointer, pointer.x, pointer.y, reducedMotion.matches ? 0 : pointer.z);
+    gl.uniform1f(uSurge, surge);
+    gl.uniform3f(uDrop, drop.x, drop.y, reducedMotion.matches ? 1e3 : (clock - drop.at) / 1000);
     gl.uniform2f(uRes, width, height);
     gl.uniform1f(uTime, clock / 1000);
     gl.uniform1f(uScroll, scroll);
