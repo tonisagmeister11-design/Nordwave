@@ -149,9 +149,10 @@ Kunden wählen im Chat das Modell für ihre Website (einstellbar in `src/models.
 
 | Name auf der Seite | Dahinter | Aufwand |
 |---|---|---|
-| Swell 1 | Claude Sonnet 5.5 | `medium` |
-| Swell 2 (Standard) | Claude Sonnet 5.6 | `medium` |
-| Swell 2 Max | Claude Sonnet 5.6 | `high` |
+| Swell 4.2 | Claude Sonnet 5.5 | `medium` |
+| Swell 5.1 | Claude Sonnet 5.6 | `low` |
+| Swell 5.2 (Standard) | Claude Sonnet 5.6 | `medium` |
+| Swell 5.3 | Claude Sonnet 5.6 | `high` |
 
 - Große Projekte (Shop, Web-App und Ähnliches) laufen immer mit `high`, egal welches Modell gewählt ist. Ob ein Projekt groß ist, wird beim Angebot festgelegt (`quote.buildEffort`).
 - Die Wahl wird in der Bestellung gespeichert (`siteModel`). Eine neue Wahl gilt ab der nächsten Änderungsrunde.

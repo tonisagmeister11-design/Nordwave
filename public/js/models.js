@@ -3,15 +3,37 @@
 (() => {
   const NW = window.NW;
   const MODELS = [
-    { id: "swell-2-max", name: "Swell 2 Max" },
-    { id: "swell-2", name: "Swell 2", isNew: true },
-    { id: "swell-1", name: "Swell 1" },
+    { id: "swell-5.3", name: "Swell 5.3", isNew: true },
+    { id: "swell-5.2", name: "Swell 5.2", isNew: true },
+    { id: "swell-5.1", name: "Swell 5.1", isNew: true },
+    { id: "swell-4.2", name: "Swell 4.2" },
   ];
-  const DEFAULT = "swell-2";
+  const DEFAULT = "swell-5.2";
   const CHOICE_KEY = "nw-model";
   const NEWS_KEY = "nw-news";
   /** Change this with the next announcement, then everyone sees it once. */
-  const NEWS_ID = "swell-2";
+  const NEWS_ID = "swell-5.2";
+
+  // ---------- Icons ----------
+
+  /** The water in each icon: height and size of its waves. The old model is calm, the new ones have more of them. */
+  const WAVES = {
+    "swell-4.2": [[25, 3]],
+    "swell-5.1": [[20, 4], [26, 3.5]],
+    "swell-5.2": [[16, 5], [21, 4.5], [27, 4]],
+    "swell-5.3": [[13, 6], [19, 5.5], [26, 5]],
+  };
+
+  /** Fills a .model-icon with the moving water of a model. */
+  const drawIcon = (node, id) => {
+    if (node.dataset.icon === id) return node;
+    node.dataset.icon = id;
+    node.setAttribute("aria-hidden", "true");
+    // One wave is 40 wide; three of them can move on by one without a visible seam.
+    const paths = WAVES[id].map(([y, size]) => `<path d="M-40 ${y}q10 ${-size} 20 0t20 0 20 0 20 0 20 0 20 0V44H-40z"/>`);
+    node.innerHTML = `<svg viewBox="0 0 40 40">${paths.join("")}</svg>`;
+    return node;
+  };
 
   // ---------- Choosing a model ----------
 
@@ -41,6 +63,7 @@
   };
 
   const draw = () => {
+    drawIcon(document.getElementById("model-icon"), NW.model.current);
     label.textContent = MODELS.find((m) => m.id === NW.model.current).name;
     list.replaceChildren(
       ...MODELS.map((m) => {
@@ -49,6 +72,8 @@
         item.dataset.model = m.id;
         item.setAttribute("role", "menuitemradio");
         item.setAttribute("aria-checked", String(m.id === NW.model.current));
+        const icon = drawIcon(document.createElement("span"), m.id);
+        icon.className = "model-icon";
         const name = document.createElement("strong");
         name.textContent = m.name;
         if (m.isNew) {
@@ -58,7 +83,7 @@
         }
         const text = document.createElement("small");
         text.textContent = NW.t(`model.${m.id}`);
-        item.append(name, text);
+        item.append(icon, name, text);
         return item;
       }),
     );
@@ -111,6 +136,7 @@
   // ---------- The new model, shown once ----------
 
   const news = document.getElementById("news");
+  drawIcon(document.getElementById("news-icon"), NEWS_ID);
 
   const closeNews = () => {
     if (!news.open) return;
@@ -132,7 +158,7 @@
 
   document.getElementById("news-later").addEventListener("click", closeNews);
   document.getElementById("news-try").addEventListener("click", () => {
-    choose("swell-2");
+    choose(NEWS_ID);
     news.close();
     document.querySelector(".hero [data-open-chat]").click();
   });
