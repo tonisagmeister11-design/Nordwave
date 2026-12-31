@@ -33,7 +33,7 @@
     const paths = WAVES[id].map(([y, size]) => `<path d="M-40 ${y}q10 ${-size} 20 0t20 0 20 0 20 0 20 0 20 0V44H-40z"/>`);
     node.querySelector("svg")?.remove();
     node.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 40 40">${paths.join("")}</svg>`);
-    if (seen) NW.orbs.show(node, id, seen); // the living version, where the device can draw it
+    if (seen) NW.orbs?.show(node, id, seen); // the living version, where the device can draw it
     return node;
   };
 
@@ -52,7 +52,7 @@
   const setOpen = (open) => {
     root.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));
-    NW.orbs.wake();
+    NW.orbs?.wake();
   };
 
   NW.model = {
@@ -97,7 +97,7 @@
     NW.model.current = id;
     NW.store.set(CHOICE_KEY, id);
     draw();
-    NW.orbs.pulse(buttonIcon);
+    NW.orbs?.pulse(buttonIcon);
   };
 
   const items = () => [...list.children];
@@ -158,7 +158,7 @@
     // Without storage it would come back on every visit: leave it out.
     if (NW.store.get(NEWS_KEY) !== NEWS_ID) return;
     news.showModal();
-    NW.orbs.launch(news, NEWS_ID);
+    NW.orbs?.launch(news, NEWS_ID);
     news.focus({ preventScroll: true }); // the card, not one of its buttons
   };
 
