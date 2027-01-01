@@ -38,7 +38,15 @@ const PART_BUDGET = 14000;
 const SIZE_TOKENS = { small: 2500, medium: 6000, large: 12000 } as const;
 /** Parts written at the same time. */
 const PARALLEL_PARTS = 4;
-const MAX_SITE_FILES = 60;
+const MAX_PLAN_FILES = 90;
+/** Pages that were linked but not planned may be added to the plan's files. */
+const MAX_SITE_FILES = 120;
+/** A website with a server cannot be started without these. */
+const SERVER_START_FILES: PlanFile[] = [
+  { path: "package.json", purpose: "Name, start script, Node version and every package the files in server/ require, with versions", size: "small" },
+  { path: "env.example", purpose: "All settings the server reads, each with a short explanation", size: "small" },
+  { path: "readme.md", purpose: "Exact setup steps for a beginner, as described for web apps", size: "medium" },
+];
 const MAX_SITE_BYTES = 3 * 1024 * 1024;
 /** After this many waiting rounds the instance hands over to a fresh one (step limit). */
 const MAX_ROUNDS = 120;
@@ -361,11 +369,16 @@ function checkedPlan(output: unknown, prepared: Prepared): Plan {
   }
   const index = `${prepared.webRoot}index.html`;
   if (!prepared.change && !seen.has(index)) files.unshift({ path: index, purpose: "Start page", size: "medium" });
-  if (files.length > MAX_SITE_FILES) files.length = MAX_SITE_FILES;
+  // Never cut off the files the server needs to start, wherever they are in the plan.
+  const starts = prepared.webRoot && !prepared.change ? SERVER_START_FILES.map((file) => files.find(({ path }) => path === file.path) ?? file) : [];
+  const rest = files.filter((file) => !starts.some(({ path }) => path === file.path));
+  if (rest.length + starts.length > MAX_PLAN_FILES) {
+    console.warn("Plan shortened", rest.splice(MAX_PLAN_FILES - starts.length).map(({ path }) => path).join(" "));
+  }
   return {
     design: String(data?.design ?? ""),
     api: String(data?.api ?? ""),
-    files,
+    files: [...rest, ...starts],
     delete: (Array.isArray(data?.delete) ? data.delete : []).map((p) => cleanPath(String(p))).filter((p) => p !== index),
     summary: String(data?.summary ?? ""),
   };
