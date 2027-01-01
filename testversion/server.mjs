@@ -7,6 +7,7 @@ import { loadOrder, saveOrder } from "../src/store";
 import { useStore } from "./claude.mjs";
 import { createKv, createWorkflows } from "./cloudflare.mjs";
 import { createPreviews } from "./preview.mjs";
+import { startReports } from "./report.mjs";
 import { askTestPayment } from "./ui.mjs";
 
 /* global __CHAT_MODEL__, __CHAT_EFFORT__, __LIVE__ */
@@ -33,6 +34,8 @@ const serve = (path, init = {}) => {
   return worker.fetch(new Request(ORIGIN + path, { method: init.method, body: init.body, headers }), env);
 };
 const showPreview = createPreviews(serve, env);
+
+startReports(env);
 
 // ---------- Stripe, pretended ----------
 

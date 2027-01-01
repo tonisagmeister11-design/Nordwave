@@ -19,7 +19,8 @@ import {
 import { DEFAULT_SITE_MODEL, isSiteModel } from "./models";
 import { buildQuote, needsServer, type Quote } from "./pricing";
 import { serveStatic } from "./static";
-import { ORDER_STATUSES, type Env, type Order, type OrderStatus, type Session } from "./types";
+import { ORDER_STATUSES, type BuildProgress, type Env, type Order, type OrderStatus, type Session } from "./types";
+import { buildProgress } from "./workflow";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_USER_TURNS = 150;
@@ -195,10 +196,19 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   // The order's status may have changed in the background (build finished).
   let order = session.order ? await loadOrder(env, session.order.id) : null;
   if (order) session.order = orderStatus(order);
+  let progress: BuildProgress | undefined;
+  if (order?.status === "in_progress") {
+    try {
+      progress = await buildProgress(env, order);
+    } catch (err) {
+      console.error("Could not read the progress", order.id, err);
+    }
+  }
   const orderContext: OrderContext | undefined = order
     ? {
         status: order.status,
         building: order.status === "in_progress",
+        progress,
         stopped: order.status === "in_progress" && Boolean(order.build?.permanent),
         previewSummary: order.previewSummary,
         approved: Boolean(order.previewApprovedAt),

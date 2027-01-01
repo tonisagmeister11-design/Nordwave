@@ -1,4 +1,5 @@
 // Stand-ins for what Cloudflare provides, so the code in src/ runs unchanged in the browser.
+import { loadOrder, saveOrder } from "../src/store";
 import { pauseUntilClick } from "./ui.mjs";
 
 export class WorkflowEntrypoint {
@@ -79,6 +80,16 @@ export function createKv() {
 /** Problems that trying again by itself does not solve: the person decides when to go on. */
 const WAIT_FOR_CLICK = new Set(["rate_limited", "not_granted", "sampling_disabled", "session_expired", "unavailable"]);
 
+/** Notes at the order that its build waits, so the chat and the reports know it. */
+async function setWaiting(env, { orderId, revision }, err) {
+  const order = await loadOrder(env, orderId);
+  if (order?.build?.revision !== revision) return;
+  delete order.build.waiting;
+  delete order.build.error;
+  if (err) Object.assign(order.build, { waiting: err.reason ?? err.code ?? "error", error: String(err.message ?? err).slice(0, 300) });
+  await saveOrder(env, order);
+}
+
 export function createWorkflows(Workflow, env, isOwner) {
   const instances = new Map();
   return {
@@ -102,7 +113,9 @@ export function createWorkflows(Workflow, env, isOwner) {
               if (err instanceof NonRetryableError) throw err;
               console.warn("Step failed", name, err);
               if (WAIT_FOR_CLICK.has(err?.code) || attempt >= 2) {
+                await setWaiting(env, params, err);
                 await pauseUntilClick(err);
+                await setWaiting(env, params);
                 attempt = -1;
               } else {
                 await sleep(attempt ? 20000 : 5000);

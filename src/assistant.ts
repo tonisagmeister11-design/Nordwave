@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ADDON_KEYS, BUILD_EFFORTS, PACKAGE_KEYS, buildQuote, catalogSummary, type Quote, type QuoteInput } from "./pricing";
-import type { Env, Session } from "./types";
+import type { BuildProgress, Env, Session } from "./types";
 
 export const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
@@ -171,6 +171,7 @@ const offerTool: Anthropic.Beta.BetaTool = {
 export interface OrderContext {
   status: string;
   building: boolean;
+  progress?: BuildProgress;
   /** The build stopped for good: the website cannot be built automatically. */
   stopped?: boolean;
   previewSummary?: string;
@@ -192,6 +193,21 @@ export interface AssistantActions {
   onShowOffer: () => Promise<Quote | null>;
   /** Starts a new version; returns the text for the tool result. */
   onChangeRequest: (changes: string, scope: ScopeInput) => Promise<string>;
+}
+
+/** The state of the build for the assistant, as it was read just now. */
+function progressText({ phase, filesDone, filesTotal, minutes, paused }: BuildProgress): string {
+  const state = {
+    starting: "it is about to start",
+    planning: "the structure and the design are being planned",
+    writing: `the plan is finished and the pages are being written; ${filesDone} of ${filesTotal} parts are done`,
+    finishing: "everything is written; it is being checked and put together",
+  }[phase];
+  return [
+    `Live status, read at this moment: requested ${minutes} minute(s) ago; ${state}.`,
+    paused ? "The build is paused at the moment because of a technical problem on our side. Nothing is lost, and it continues from where it stopped. Say so honestly if they ask, without giving a time." : "",
+    "If they ask how far it is or whether it is really being built, answer from this status in one or two simple sentences (e.g. that about half is done), and say nothing beyond it: no invented percentages, steps or finishing time. Earlier answers in this chat may be out of date. Don't bring the status up yourself, and don't talk about files or other technical details.",
+  ].filter(Boolean).join(" ");
 }
 
 function dynamicInstructions(session: Session, order?: OrderContext): string {
@@ -224,6 +240,7 @@ function dynamicInstructions(session: Session, order?: OrderContext): string {
     } else if (order.building) {
       parts.push(
         `Their website is being built right now; it is usually ready within about half an hour, and a button to open the preview will appear in the chat. If they send more details or files now, tell them we will take them into account in the next round once they've seen the preview, and remember them for a change request.`,
+        ...(order.progress ? [progressText(order.progress)] : []),
       );
     } else if (order.status === "awaiting_payment") {
       parts.push(

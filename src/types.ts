@@ -51,6 +51,17 @@ export interface BuildState {
   hold?: boolean;
 }
 
+/** How far a build is, read from the parts that are already stored. */
+export interface BuildProgress {
+  phase: "starting" | "planning" | "writing" | "finishing";
+  filesDone: number;
+  filesTotal: number;
+  /** Minutes since the build was requested. */
+  minutes: number;
+  /** The build waits because of a technical problem and goes on by itself. */
+  paused: boolean;
+}
+
 export type OrderStatus = "in_progress" | "preview_ready" | "awaiting_payment" | "delivered" | "cancelled";
 
 export const ORDER_STATUSES: OrderStatus[] = [

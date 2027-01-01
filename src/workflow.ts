@@ -7,7 +7,7 @@ import { readStoredFile, textOf } from "./files";
 import { buildSettings } from "./models";
 import { needsServer } from "./pricing";
 import { loadOrder, loadSession, saveOrder } from "./store";
-import type { BuildJob, Env, Order, Session, StoredFile } from "./types";
+import type { BuildJob, BuildProgress, Env, Order, Session, StoredFile } from "./types";
 
 /*
  * How a website is built
@@ -198,6 +198,27 @@ interface PartResult {
 const ctxKey = (job: BuildJob) => `bctx:${job.orderId}:${job.revision}`;
 const planKey = (job: BuildJob) => `bplan:${job.orderId}:${job.revision}`;
 const partKey = (job: BuildJob, key: string) => `bpart:${job.orderId}:${job.revision}:${key}`;
+
+/** How far the current build is: a part is stored as soon as it is written. */
+export async function buildProgress(env: Env, order: Order): Promise<BuildProgress> {
+  const build = order.build;
+  const progress: BuildProgress = {
+    phase: "starting",
+    filesDone: 0,
+    filesTotal: 0,
+    minutes: Math.round((Date.now() - (build?.queuedAt ?? order.createdAt)) / 60_000),
+    paused: Boolean(build?.waiting || build?.hold),
+  };
+  if (!build || build.state !== "building") return progress;
+  const job = { orderId: order.id, revision: build.revision };
+  const plan = await env.NORDWAVE_KV.get<Plan>(planKey(job), "json");
+  if (!plan) return { ...progress, phase: "planning" };
+  const { keys } = await env.NORDWAVE_KV.list({ prefix: partKey(job, "") });
+  const parts = await Promise.all(keys.map(({ name }) => env.NORDWAVE_KV.get<Record<string, string>>(name, "json")));
+  const written = new Set(parts.flatMap((part) => Object.keys(part ?? {})));
+  const filesDone = plan.files.filter(({ path }) => written.has(path)).length;
+  return { ...progress, phase: filesDone < plan.files.length ? "writing" : "finishing", filesDone, filesTotal: plan.files.length };
+}
 
 /** A short stable name for a set of files, so a later instance finds parts already written. */
 async function keyOf(paths: string[]): Promise<string> {

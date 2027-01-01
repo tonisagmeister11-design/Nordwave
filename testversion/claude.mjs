@@ -1,5 +1,6 @@
 // Takes the place of the Anthropic SDK: the same requests, answered through the viewer's own Claude usage
 // (the "sample" capability of the page) instead of the API key.
+import { noteRequest } from "./report.mjs";
 import { showReason } from "./ui.mjs";
 
 class APIError extends Error {
@@ -19,7 +20,23 @@ const bytesOf = (text) => new TextEncoder().encode(text).length;
 
 let samplePromise;
 async function getSample() {
-  samplePromise ??= window.claude?.use ? window.claude.use("sample") : Promise.resolve(null);
+  samplePromise ??= (window.claude?.use ? window.claude.use("sample") : Promise.resolve(null)).then((sample) => {
+    if (!sample) return null;
+    const noted = async (input, options) => {
+      const start = Date.now();
+      const entry = { kind: options.modelTier === "quick" ? "chat" : "build", asked: options.model, effort: options.effort };
+      const note = (more) => void noteRequest(store, { ...entry, seconds: Math.round((Date.now() - start) / 1000), ...more }).catch(() => {});
+      try {
+        const result = await sample(input, options);
+        note({ answered: result.modelApplied ?? `another model (${result.modelTierApplied})`, characters: result.text.length, truncated: result.truncated });
+        return result;
+      } catch (err) {
+        note({ error: err?.reason ?? err?.code ?? "error" });
+        throw err;
+      }
+    };
+    return Object.assign(noted, { limits: () => sample.limits() });
+  });
   const sample = await samplePromise;
   if (!sample) throw { code: "unavailable", message: "sample is not available" };
   return sample;
