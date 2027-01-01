@@ -10,7 +10,8 @@
     "predeploy": "npm run build",
     "deploy": "wrangler deploy",
     "pretypecheck": "npm run build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "testversion": "node scripts/build-testversion.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

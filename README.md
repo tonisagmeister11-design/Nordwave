@@ -187,6 +187,16 @@ Die Werte stehen oben in `src/index.ts`.
 - [ ] Preise in `public/pricing.json` prüfen
 - [ ] Gewerbe anmelden
 
+## Testversion in Claude
+
+Private Seite „Cyavo Testversion“: https://claude.ai/artifact/ELHd4vW5heBnywjhzW8X4t
+
+Sie läuft mit demselben Code wie die Live-Website (`src/` und `public/`), aber komplett im Browser. Die KI-Anfragen gehen über das Claude-Limit der Person, die sie öffnet, und kosten kein API-Guthaben. Chats, Bestellungen und Websites bleiben im Browser und kommen nicht in die echte Datenbank. Die Zahlung ist nur simuliert.
+
+- `testversion/` ersetzt nur, was im Browser fehlt: Datenbank und Workflows (`cloudflare.mjs`), die Claude-API (`claude.mjs`), die Auslieferung der Vorschau (`preview.mjs`) und Stripe (`server.mjs`).
+- `npm run testversion` baut sie nach `dist/testversion`.
+- Nach jeder Änderung an der Website wird sie neu gebaut und auf derselben Seite aktualisiert (siehe `CLAUDE.md`).
+
 ## Nächste Ausbaustufe (noch nicht enthalten)
 
 Fertig: automatischer Bau der Website, Vorschau mit Wasserzeichen, Änderungsrunden im Chat, Zahlungs-Platzhalter (Stripe Payment Links) in Kunden-Websites.
